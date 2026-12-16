@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Auth.AspNetCore/Auth.AspNetCore.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
+    <ProjectReference Include="../../src/Auth.Permissions/Auth.Permissions.csproj" />
+    <ProjectReference Include="../../src/Auth.Security/Auth.Security.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <RestoreAdditionalProjectSources>$(MSBuildThisFileDirectory)../../artifacts/packages</RestoreAdditionalProjectSources>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Auth.AspNetCore" Version="0.1.0-preview.13" />
+    <PackageReference Include="Auth.Social" Version="0.1.0-preview.13" />
+    <PackageReference Include="Auth.Security" Version="0.1.0-preview.13" />
+    <PackageReference Include="Auth.TwoFactor" Version="0.1.0-preview.13" />
+    <PackageReference Include="Auth.Passwordless" Version="0.1.0-preview.13" />
+    <PackageReference Include="Auth.ApiKeys" Version="0.1.0-preview.13" />
+    <PackageReference Include="Auth.Enterprise" Version="0.1.0-preview.13" />
+    <PackageReference Include="Auth.Scim" Version="0.1.0-preview.13" />
+  </ItemGroup>
+</Project>
