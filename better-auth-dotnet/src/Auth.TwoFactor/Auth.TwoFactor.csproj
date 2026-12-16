@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Auth.Abstractions/Auth.Abstractions.csproj" />
+    <ProjectReference Include="../Auth.Core/Auth.Core.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Otp.NET" />
+    <PackageReference Include="QRCoder" />
+    <InternalsVisibleTo Include="Auth.UnitTests" />
+  </ItemGroup>
+</Project>
