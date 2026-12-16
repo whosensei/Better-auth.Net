@@ -1,0 +1,26 @@
+---
+title: "Auth .NET"
+description: "Integrate tenant authentication into ASP.NET Core 10 with SQL Server."
+---
+
+A workspace has its own hostname, users, policies and sessions. With the parent domain `example.test`, Alice signs in at `one.example.test`. An operator provisions her account at `admin.example.test`. Each host keeps its own cookie.
+
+## Choose a starting point
+
+| Goal | Guide | Check your result |
+|---|---|---|
+| Try the browser flows | [Run Studio](/studio) | Create an account and inspect its devices |
+| Add auth to an API | [Set up the host](/setup) | Serve a protected account endpoint |
+| Build a login screen | [Call the HTTP API](/client) | Read the session and sign out |
+| Skip the HTTP layer | [Inject C# services](/services) | Bind one tenant and client per scope |
+| Manage workspaces | [Administer tenants](/administration) | Invite a user and inspect [history](/audit) |
+
+## Choose a sign-in method
+
+Start with [email and password](/credentials). Add [two-step verification](/mfa) for a second challenge, [email codes and magic links](/passwordless) for passwordless access, [Google or Microsoft](/social) for social login, or [enterprise federation](/enterprise) for an organization identity provider.
+
+Use [sessions](/sessions) for browsers, [JWT exchange](/jwt) for application tokens and [API keys](/keys) for scoped programmatic access. [Permissions](/permissions) decide which resources a signed-in caller can use.
+
+## Preview scope
+
+These guides describe the local C# port. Optional routes depend on the services registered by your host. Check the [route index](/routes), [configuration reference](/settings) and [deployment checks](/operations) before enabling a feature. The sample server and Studio enable different sets of plugins.

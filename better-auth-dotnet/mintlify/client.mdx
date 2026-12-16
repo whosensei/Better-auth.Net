@@ -1,0 +1,43 @@
+---
+title: "Build a login screen"
+description: "Use a same-origin browser client to check tenant capabilities and handle a session."
+---
+
+Run this example on the tenant HTTPS origin. First create a user through the [platform API](/administration) or use a workspace with public registration. Pass the email and password from your form.
+
+```js
+async function auth(path, body) {
+  const response = await fetch('/api/auth/' + path, {
+    method: body === undefined ? 'GET' : 'POST',
+    credentials: 'same-origin',
+    ...(body === undefined ? {} : {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    })
+  });
+  if (!response.ok) throw new Error(path + ' failed (' + response.status + ')');
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
+}
+
+async function login(email, password) {
+  const options = await auth('options');
+  if (!options.allowPassword) return { step: 'choose-provider' };
+  const result = await auth('sign-in/email', { email, password });
+  if (result?.twoFactorRequired) return { step: 'challenge', result };
+  const session = await auth('get-session');
+  return session ? { step: 'signed-in', session } : { step: 'check-account' };
+}
+```
+
+Show sign-up when `allowRegistration` is true. Submit `auth('sign-up/email', { name, email, password })`. An invitation has its own [acceptance flow](/administration). Follow the [MFA challenge](/mfa) before loading private data.
+
+## Verify sign-out
+
+```js
+await auth('sign-out', {});
+const session = await auth('get-session');
+if (session !== null) throw new Error('Session still active');
+```
+
+Use the browser cookie jar across requests. Keep the platform console on its own origin. For a protected application endpoint such as `/account`, call the endpoint directly without the auth prefix.

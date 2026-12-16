@@ -1,0 +1,240 @@
+---
+title: "Request fields"
+description: "Inspect constructor arguments, optional fields and query models by type."
+---
+
+Match the input name in the [route index](/routes) to its C# declaration. For JSON use `currentPassword` for `CurrentPassword`, for example. A nullable parameter allows the server to receive a missing value and validate it. Individual operations may still require that field. See [policy defaults](/settings) for nested policy objects.
+
+## AcceptInvitationRequest
+
+```csharp
+AcceptInvitationRequest(string? Token, string? Name, string? Password)
+```
+
+## AdminUserUpdate
+
+```csharp
+AdminUserUpdate(string? Name = null, string? Email = null, bool? EmailVerified = null,
+    string? Image = null, bool RemoveImage = false)
+```
+
+## ApiKeyCreate
+
+```csharp
+ApiKeyCreate(string Name, string[]? Permissions = null, int? ExpiresIn = null, int? Quota = null, string? Metadata = null,
+    string ConfigId = "default", Guid? OrganizationId = null)
+```
+
+## ApiKeyUpdate
+
+```csharp
+ApiKeyUpdate(Guid Id, string? Name = null, bool? Enabled = null, string[]? Permissions = null, string? Metadata = null)
+```
+
+## AuditQuery
+
+```csharp
+AuditQuery(string? Tenant = null, int Days = 7, string? Outcome = null,
+    string? Search = null, long? Before = null, Guid? UserId = null, bool SessionsOnly = false)
+```
+
+## ChangeEmailRequest
+
+```csharp
+ChangeEmailRequest(string? CurrentPassword, string? NewEmail)
+```
+
+## ChangePasswordRequest
+
+```csharp
+ChangePasswordRequest(string? CurrentPassword, string? NewPassword)
+```
+
+## ConfirmEmailRequest
+
+```csharp
+ConfirmEmailRequest(string? Token)
+```
+
+## CreateTenantRequest
+
+```csharp
+CreateTenantRequest(string? Slug, bool AllowRegistration = false, string? RegistrationMode = null)
+```
+
+## CreateTenantUserRequest
+
+```csharp
+CreateTenantUserRequest(string? Email, string? Password, string? Name,
+    bool IsExternal = false, string? ExternalType = null)
+```
+
+## DeleteAccountRequest
+
+```csharp
+DeleteAccountRequest(string? CurrentPassword = null)
+```
+
+## DeleteKey
+
+```csharp
+DeleteKey(Guid Id)
+```
+
+## EmailChallengeRequest
+
+```csharp
+EmailChallengeRequest(string Email, string Type = "sign-in", string? CurrentPassword = null)
+```
+
+## EmailRedemption
+
+```csharp
+EmailRedemption(string Email, string Code, string? Name = null, string? NewPassword = null)
+```
+
+## EmailRequest
+
+```csharp
+EmailRequest(string? Email)
+```
+
+## EnterpriseRequest
+
+```csharp
+EnterpriseRequest(string ProviderId)
+```
+
+## FactorConfirmation
+
+```csharp
+FactorConfirmation(string? CurrentPassword = null)
+```
+
+## PolicyUpdate
+
+```csharp
+PolicyUpdate(TenantPasswordPolicy? PasswordPolicy = null, RateLimitPolicy? RateLimits = null,
+    SessionLimits? Sessions = null, FactorPolicy? Factors = null, PasswordScreening? Screening = null)
+```
+
+## ProviderRegistration
+
+```csharp
+ProviderRegistration(string Id, string Domain, string Issuer, string Audience, Uri Login,
+    Uri Callback, Uri? Token = null, Uri? Keys = null, string? ClientSecret = null,
+    string? SigningCertificatePem = null, string? Directory = null, bool AllowRegistration = false,
+    bool RequireMfa = false, Uri? Logout = null, bool AllowIdpInitiated = false, bool AllowFirstLoginBinding = false)
+```
+
+## ProviderTokenRequest
+
+```csharp
+ProviderTokenRequest(string? ProviderId = null, Guid? AccountId = null)
+```
+
+## RefreshTokenRequest
+
+```csharp
+RefreshTokenRequest(string? RefreshToken)
+```
+
+## ResetPasswordRequest
+
+```csharp
+ResetPasswordRequest(string? Token, string? NewPassword)
+```
+
+## RevokeSessionRequest
+
+```csharp
+RevokeSessionRequest(Guid SessionId)
+```
+
+## SendOtpRequest
+
+```csharp
+SendOtpRequest(string? Challenge)
+```
+
+## SetUserPasswordRequest
+
+```csharp
+SetUserPasswordRequest(string? Password)
+```
+
+## SetupRequest
+
+```csharp
+SetupRequest(string? CurrentPassword, string Method = "totp")
+```
+
+## SignInRequest
+
+```csharp
+SignInRequest(string? Email, string? Password)
+```
+
+## SignUpRequest
+
+```csharp
+SignUpRequest(string? Email, string? Password, string? Name)
+```
+
+## SocialCallback
+
+```csharp
+SocialCallback(string? State, string? Code)
+```
+
+## StartSocialLogin
+
+```csharp
+StartSocialLogin(string Provider, bool Link = false, string? CurrentPassword = null,
+    string? InvitationToken = null)
+```
+
+## SuspensionRequest
+
+```csharp
+SuspensionRequest(string? Reason = null, int? DurationSeconds = null)
+```
+
+## TenantSettingsRequest
+
+```csharp
+TenantSettingsRequest(string RegistrationMode, bool? AllowPassword,
+    bool? GoogleEnabled = null, bool? MicrosoftEnabled = null, bool? RequireMfa = null,
+    bool? AllowTotp = null, bool? AllowEmailOtp = null, TenantPasswordPolicy? PasswordPolicy = null,
+    RateLimitPolicy? RateLimits = null, SessionLimits? Sessions = null, FactorPolicy? Factors = null,
+    PasswordScreening? Screening = null)
+```
+
+## UnlinkRequest
+
+```csharp
+UnlinkRequest(Guid AccountId, string? CurrentPassword = null)
+```
+
+## UpdateProfileRequest
+
+Send `name`, `image` or both. Use an HTTPS image URL. Omit an unchanged field or send an explicit null to clear the image. The server tracks whether the image was present.
+
+```json
+{"name":"Alex Chen","image":null}
+```
+
+## UserQuery
+
+```csharp
+UserQuery(int Offset = 0, int Limit = 100, string? Search = null, string? Email = null,
+    bool? Suspended = null, bool? Verified = null, bool? External = null, bool? TwoFactor = null,
+    string Sort = "email", bool Descending = false)
+```
+
+## VerifyChallengeRequest
+
+```csharp
+VerifyChallengeRequest(string? Challenge, string? Code, bool TrustDevice = false,
+    string? Method = null, bool DisableSession = false)
+```

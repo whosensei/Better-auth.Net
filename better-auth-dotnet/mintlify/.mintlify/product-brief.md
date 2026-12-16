@@ -1,0 +1,1 @@
+Auth .NET is a preview multi-tenant authentication library for ASP.NET Core and SQL Server. Developers integrate services or HTTP routes. Operators provision tenant users and set policy. Document only the C# port and Studio demo in this checkout. Use the route mappings and policy declarations as the source of truth. Distinguish sample registrations from optional plugins.

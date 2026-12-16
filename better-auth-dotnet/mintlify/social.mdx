@@ -1,0 +1,54 @@
+---
+title: "Google and Microsoft"
+description: "Configure callbacks, link accounts and manage provider credentials."
+---
+
+Reference Auth.Social (`src/Auth.Social/Auth.Social.csproj`) and Auth.TwoFactor. Apply the TenantSocialAccounts and SocialSessionBinding migrations with the command above. Register after AddAuth and before building the host. Use an application-owned tenant configuration store and load secrets on the server.
+
+```csharp
+using Auth.Social;
+using Auth.TwoFactor;
+
+builder.Services.AddTwoFactor();
+builder.Services.AddCredentialEmails<ApplicationEmailSender>();
+builder.Services.AddSocialLogin(options =>
+{
+    options.ForTenant = (tenantId, slug) => slug switch
+    {
+        "studio" => new SocialPolicy
+        {
+            Callback = new Uri("https://studio.example.test/auth/callback"),
+            Google = new ProviderCredentials(googleClientId, googleSecret),
+            Microsoft = new ProviderCredentials(entraClientId, entraSecret),
+            MicrosoftDirectoryId = directoryId
+        },
+        _ => null
+    };
+});
+```
+
+Use the existing AddTwoFactor and AddCredentialEmails registrations if already configured. MapAuth adds the social routes. Omit a provider to disable it. Microsoft requires a specific Entra directory GUID. Register the exact frontend callback as a web redirect URI with each enabled provider. The browser must use the same tenant host for the start, callback and completion requests. A same-origin proxy must forward host-only cookies and Set-Cookie headers and enforce origin checks.
+
+## Browser protocol
+
+| Endpoint under /api/auth | Client action |
+| --- | --- |
+| GET /social/providers | Display the returned provider names for the current tenant. |
+| POST /social/start | Send `{"provider":"google"}` or `{"provider":"microsoft"}`. Navigate to the returned `url`. |
+| POST /social/complete | On the registered callback page, take `code` and `state` from the query string, clear the URL and POST both as JSON. Stop on provider cancellation. |
+| POST /social/confirm-email | When `socialVerificationRequired` is true, send the emailed `token` from the same browser. |
+| POST /two-factor/verify-totp, /two-factor/verify-otp or /two-factor/verify-backup-code | When `twoFactorRequired` is true, follow the MFA protocol above. Wait for completion before requesting a JWT. |
+
+For linking, send `link: true` from a verified session with `currentPassword` when password sign-in is available for that user. Social-only users need a recent session. Keep the original session through completion and any email challenge. The email must match. Success returns `linked: true`. Each user can have one link per provider. See [self-service accounts](/services) for listing, provider profiles, unlinking, profile edits and confirmed account deletion.
+
+## Policies and operations
+
+- The authorization code flow uses S256 PKCE, a nonce and single-use SQL state bound to the tenant and browser. One pending flow per browser host is supported. Restart after five minutes. Redact callback query strings and request bodies from logs. Set a no-referrer policy on the callback page and rate-limit starts and email delivery in the host.
+- The plugin validates signed OpenID Connect ID tokens and uses a hash of issuer and case-sensitive subject to identify a provider account within its tenant. Provider grants are encrypted with ASP.NET Core Data Protection. See [application and provider tokens](/services) for consent, configuration and migration steps.
+- Tenant registration policy applies to new identities. A new account needs a valid email claim. Microsoft and non-hosted Google addresses require a SocialRegistration email through ICredentialEmailSender. Verified Gmail or Google Workspace addresses can proceed directly. See [Google identity guidance](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token) and [Microsoft ID token claims](https://learn.microsoft.com/en-us/entra/identity-platform/id-token-claims-reference).
+- SocialPolicy.RequireMfa defaults to true and fails closed without the MFA plugin. A provider MFA claim cannot complete a local challenge. The existing trusted-device policy applies. Setting RequireMfa to false still respects tenant-wide requirements and enrolled factors.
+- A disabled provider blocks its pending challenges, sessions and JWTs while disabled. Restoring the same settings can restore access to unexpired sessions. Revoke sessions explicitly when permanent invalidation is required.
+
+## Token selection
+
+Use [application and provider tokens](/services) to select the right service. Use /api/auth/application-tokens/refresh for local JWT rotation. Google and Microsoft use /api/auth/social/tokens/refresh. Apply both new migrations and configure durable Data Protection keys before rollout.

@@ -1,0 +1,31 @@
+---
+title: "Device sessions"
+description: "List devices, renew a session and revoke access."
+---
+
+Apply the SessionManagement migration. Each tenant session gets a public ID. Sessions created before migration retain their expiration and have unknown device and start times. Sign in again to create a renewable session. Device labels are browser hints and may repeat. Activity timestamps update at most once a minute during normal reads.
+
+Register tenant settings before building the host. The defaults are seven days of validity, a 30-day absolute lifetime from sign-in and 15-minute access tokens. Renewal is explicit. GET requests never extend expiration.
+
+```csharp
+using Auth.AspNetCore;
+using Auth.Core.Sessions;
+
+builder.Services.Configure<TenantSessionOptions>(options =>
+    options.ForTenant = (tenantId, slug) => slug == "finance"
+        ? new SessionPolicy
+        {
+            Lifetime = TimeSpan.FromHours(4),
+            MaximumLifetime = TimeSpan.FromHours(12),
+            AccessTokenLifetime = TimeSpan.FromMinutes(5)
+        }
+        : new SessionPolicy());
+```
+
+| Route under /api/auth | Behavior |
+|---|---|
+| GET /list-sessions | Current user's active tenant sessions with public IDs, timestamps, user agent and isCurrent |
+| POST /refresh-session | Extend the current cookie session up to its absolute limit and return the updated cookie |
+| POST /revoke-session | Pass `{"sessionId":"<public GUID>"}`. Revocation is idempotent and limited to the caller's sessions |
+| POST /revoke-other-sessions | Keep only the current session |
+| POST /revoke-sessions | Sign out of all sessions of this tenant user |

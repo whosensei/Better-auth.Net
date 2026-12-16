@@ -1,0 +1,19 @@
+---
+title: "Application tokens"
+description: "Exchange a tenant session and rotate refresh credentials."
+---
+
+Reference Auth.Jwt (`src/Auth.Jwt/Auth.Jwt.csproj`) and register the plugin before building the application. Use a dedicated base64-encoded random secret of at least 32 bytes provided by the host.
+
+```csharp
+using Auth.Jwt;
+
+builder.Services.AddAuthJwt("https://auth.example.test", "studio-api",
+    Convert.FromBase64String(builder.Configuration["Auth:SigningKey"]!));
+```
+
+1. Sign in with the existing tenant endpoints. POST /api/auth/application-tokens/exchange with the session cookie to receive accessToken, refreshToken, expiresAt and refreshExpiresAt. Issuing a new pair replaces the session's refresh credential.
+2. Send the access token in the Authorization header using the Bearer scheme on the same tenant host. The handler validates the signed tenant, session and user binding against current SQL state on each request. An invalid bearer never falls back to cookies.
+3. POST /api/auth/application-tokens/refresh with `{"refreshToken":"<opaque token>"}` to exchange a live refresh token. Serialize refresh attempts and replace the stored pair on success. Only one concurrent exchange can succeed. The application must sign in again if it loses the replacement. The bearer alone cannot request new credentials.
+
+The plugin uses HS256 and one signing key per registration. It validates issuer, audience, type and time. Refresh credentials are stored as hashes. Session revocation and credential changes invalidate both forms of access immediately. Key rotation, public JWKS and standalone offline validation are outside this implementation.

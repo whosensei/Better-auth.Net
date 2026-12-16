@@ -1,0 +1,62 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "Auth .NET",
+  "colors": {
+    "primary": "#0F766E",
+    "light": "#2DD4BF",
+    "dark": "#115E59"
+  },
+  "navigation": {
+    "groups": [
+      {
+        "group": "Start here",
+        "pages": [
+          "index",
+          "studio",
+          "setup",
+          "client"
+        ]
+      },
+      {
+        "group": "Sign-in and accounts",
+        "pages": [
+          "credentials",
+          "sessions",
+          "mfa",
+          "social",
+          "passwordless"
+        ]
+      },
+      {
+        "group": "Authorization and integrations",
+        "pages": [
+          "permissions",
+          "jwt",
+          "modules",
+          "keys",
+          "enterprise",
+          "scim"
+        ]
+      },
+      {
+        "group": "Administration",
+        "pages": [
+          "administration",
+          "security",
+          "audit",
+          "operations"
+        ]
+      },
+      {
+        "group": "Developer reference",
+        "pages": [
+          "services",
+          "settings",
+          "routes",
+          "requests"
+        ]
+      }
+    ]
+  }
+}
