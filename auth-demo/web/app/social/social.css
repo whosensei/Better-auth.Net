@@ -1,0 +1,4 @@
+.providers { display: grid; gap: 10px; border-top: 1px solid #dce3dd; padding-top: 20px; margin-top: 20px; }
+.providers button { border: 1px solid #bfcfc6; border-radius: 6px; padding: 11px; color: #1b392e; }
+.providers button:hover { background: #f4f6f2; }
+.link-social { font-size: 14px; margin-top: 12px; }

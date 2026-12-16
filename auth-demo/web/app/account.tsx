@@ -1,0 +1,143 @@
+"use client";
+
+import { securityMessage } from "../lib/security-message";
+import AcceptInvitation from "./invitations/accept-invitation";
+import Profile from "./profile";
+import SocialButtons from "./social/social-buttons";
+import TwoFactor, { type Challenge } from "./two-factor/two-factor";
+import Devices from "./sessions/devices";
+import CredentialForm, { type AccountAction } from "./credentials/credential-form";
+import WorkspaceAccess, { type Access } from "./workspace-access";
+import { useState, type FormEvent } from "react";
+import { ArrowRight, Eye, EyeOff, LogOut, ShieldCheck } from "lucide-react";
+
+type User = { image?: string; externalType?: string; hasPassword: boolean; name: string; email: string; emailVerified: boolean; twoFactorEnabled: boolean; tenantId: string; access: Access };
+
+type Options = { slug: string; allowPassword: boolean; allowRegistration: boolean; allowInvitations: boolean };
+
+export default function Account({ user, options }: { user: User | null; options: Options }) {
+  const workspace = options.slug === "studio" ? "Studio" : options.slug;
+  const [invited, setInvited] = useState(false);
+  const [verificationEmail, setVerificationEmail] = useState("");
+  const [profile, setProfile] = useState(false);
+  const [linking, setLinking] = useState(false);
+  const [factor, setFactor] = useState<Challenge | "settings" | null>(null);
+  const [showDevices, setShowDevices] = useState(false);
+  const [action, setAction] = useState<AccountAction | null>(null);
+  const [register, setRegister] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    const values = new FormData(event.currentTarget);
+    const action = user ? "sign-out" : register ? "sign-up/email" : "sign-in/email";
+    try {
+      const response = await fetch("/api/auth/" + action, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.fromEntries(values)),
+      });
+      if (response.ok) {
+        if (!user) {
+          const body = await response.json();
+          if (body.verificationRequired) {
+            setBusy(false);
+            setAction("confirm");
+            return;
+          }
+          if (body.twoFactorRequired) {
+            setBusy(false);
+            setFactor(body);
+            return;
+          }
+        }
+        location.reload();
+        return;
+      }
+      if (!user && response.status === 403 && (await response.clone().json().catch(() => null))?.code === "EMAIL_NOT_VERIFIED") {
+        setVerificationEmail(String(values.get("email")));
+        setAction("verify");
+        setBusy(false);
+        return;
+      }
+      setError(await securityMessage(response) ?? (response.status === 409 ? "This email is registered. Try signing in."
+        : response.status === 401 ? "Check your email and password."
+        : "Could not complete your request. Please try again."));
+    } catch {
+      setError("Connection failed. Please try again.");
+    }
+    setBusy(false);
+  }
+
+  if (factor) return <TwoFactor initial={factor} enabled={!!user?.twoFactorEnabled}
+    hasPassword={options.allowPassword && user?.hasPassword} emailVerified={!!user?.emailVerified} cancel={() => setFactor(null)} />;
+
+  if (invited) return <AcceptInvitation workspace={workspace} allowPassword={options.allowPassword}
+    challenge={setFactor} cancel={() => setInvited(false)} />;
+
+  if (user && profile) return <Profile user={user} password={user.hasPassword && options.allowPassword}
+    cancel={() => setProfile(false)} />;
+  if (linking) return <SocialButtons link passwordRequired={user?.hasPassword && options.allowPassword} cancel={() => setLinking(false)} />;
+
+  if (user && showDevices) return <Devices onBack={() => setShowDevices(false)} />;
+  if (action) return <CredentialForm action={action} email={user?.email ?? verificationEmail} cancel={() => setAction(null)} />;
+
+  if (user) return <form onSubmit={submit}>
+    {user.image ? <img src={user.image} width="48" height="48" alt="" referrerPolicy="no-referrer" className="avatar" />
+      : <ShieldCheck size={36} color="#166848" />}
+    <h1>Welcome, {user.name}</h1>
+    <p>You’re signed in to {workspace}.</p>
+    {user.externalType && <p>External user · {user.externalType}</p>}
+    <dl><dt>Email address</dt><dd>{user.email}</dd>
+      <dt>Tenant ID</dt><dd>{user.tenantId}</dd></dl>
+    <div className="security">
+      <button type="button" onClick={() => setProfile(true)}>Edit profile</button>
+      {user.emailVerified ? <span>Email verified</span> :
+        <button type="button" onClick={() => setAction("verify")}>Verify email</button>}
+      {user.hasPassword && options.allowPassword && <>
+        <button type="button" onClick={() => setAction("email")}>Change email</button>
+        <button type="button" onClick={() => setAction("password")}>Change password</button>
+      </>}
+      <button type="button" onClick={() => setFactor("settings")}>Two-step verification</button>
+      <button type="button" onClick={() => setShowDevices(true)}>Manage devices</button>
+    </div>
+    {user.emailVerified && <SocialButtons onLink={() => setLinking(true)} />}
+    <WorkspaceAccess access={user.access} />
+    <button className="primary" disabled={busy}>Sign out <LogOut size={18} /></button>
+    <div role="alert">{error}</div>
+  </form>;
+
+  return <form onSubmit={submit}>
+    <h1>{register ? "Create an account" : "Welcome back"}</h1>
+    <p>{register ? "Join the" : "Sign in to your"} {workspace} workspace.</p>
+    {options.allowPassword && <>
+    {register && <label>Full name<input name="name" required autoComplete="name" maxLength={200} placeholder="Alex Morgan" /></label>}
+    <label>Email address<input name="email" required type="email" autoComplete="email" maxLength={254} placeholder="you@example.com" /></label>
+    <div className="password-label">
+      <label htmlFor="password">Password</label>
+      {!register && <button type="button" onClick={() => setAction("recover")}>Forgot password?</button>}
+    </div>
+    <div className="password">
+      <input id="password" name="password" type={visible ? "text" : "password"} required
+        minLength={register ? 8 : 1} maxLength={128} autoComplete={register ? "new-password" : "current-password"}
+        placeholder={register ? "At least 8 characters" : "Enter your password"} />
+      <button type="button" aria-label={visible ? "Hide password" : "Show password"} onClick={() => setVisible(!visible)}>
+        {visible ? <EyeOff size={19} /> : <Eye size={19} />}
+      </button>
+    </div>
+    <div role="alert">{error}</div>
+    <button disabled={busy} className="primary">{busy ? "Please wait…" : register ? "Create account" : "Sign in"} <ArrowRight size={18} /></button>
+    </>}
+    {!register && <SocialButtons />}
+    {options.allowPassword && options.allowRegistration && <footer>{register ? "Already have an account?" : "New to Studio?"} <button type="button" disabled={busy}
+      onClick={() => { setRegister(!register); setError(""); setVisible(false); }}>
+      {register ? "Sign in" : "Create account"}</button></footer>}
+    {!register && options.allowInvitations && <footer>
+      <button type="button" onClick={() => setInvited(true)}>Accept invitation</button>
+    </footer>}
+  </form>;
+}

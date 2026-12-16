@@ -1,0 +1,28 @@
+.administration { width:min(100%, 940px); padding:clamp(18px,4vw,38px); border:1px solid #dce3dd; border-radius:12px; background:white; overflow-wrap:anywhere; }
+.administration fieldset { border:0; margin:0; padding:0; min-width:0; }
+.admin-line, .administration nav, .tenant-row, .administration article div, .administration .admin-check { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+.admin-line { justify-content:space-between; margin-bottom:16px; }
+.admin-line h1 { max-width:100%; }
+.administration a, .administration button { font-size:14px; font-weight:650; color:#136345; }
+.administration nav { margin:22px 0; border-bottom:1px solid #dce3dd; gap:20px; }
+.administration nav button { padding-bottom:10px; color:#65756e; border-bottom:2px solid transparent; }
+.administration nav button[aria-pressed=true] { border-color:#136345; color:#136345; }
+.admin-grid { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); align-items:start; gap:28px; }
+.administration form { padding:20px; width:100%; box-shadow:none; background:#f8faf8; }
+.administration h2 { margin:0 0 12px; }
+.administration select { display:block; width:100%; margin-top:7px; padding:10px; border:1px solid #cad3cd; border-radius:6px; background:white; font:inherit; }
+.administration .primary { color:white; }
+.administration .danger { color:#a32920; }
+.tenant-row, .administration article { border-bottom:1px solid #e2e8e4; padding:16px 0; width:100%; text-align:left; }
+.tenant-row span { margin-left:auto; font-weight:400; color:#607168; }
+.administration small { display:block; color:#607168; margin:5px 0 12px; }
+.administration [role]:not(:empty) { margin-bottom:15px; }
+.administration [role=status] { color:#136345; }
+.admin-check input { width:auto; margin:0; accent-color:#145c43; }
+@media(max-width:700px) { .admin-grid { grid-template-columns:minmax(0,1fr); } .administration nav { gap:12px; } }
+.administration .user-search { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:14px; margin-bottom:12px; }
+.user-search input { grid-column:1/-1; }
+.administration .user-search :is(input,select) { margin:0; min-width:0; font-size:14px; }
+.administration .user-search button { padding:6px 0; }
+.administration section > form + :is(form,h2) { margin-top:20px; }
+.delegation { padding:18px; background:#fffaed; border-left:4px solid #a36214; margin:16px 0; }

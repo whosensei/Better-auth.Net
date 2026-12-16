@@ -1,0 +1,47 @@
+* { box-sizing: border-box; }
+body { background: #f4f6f2; margin: 0; color: #162b23; font: 16px "DM Sans Variable", sans-serif; }
+header { overflow-wrap: anywhere; display: flex; align-items: center; gap: 9px; color: #12563f; font-size: 24px; font-weight: 750; padding: 26px 4%; }
+main { display: grid; place-items: center; min-height: calc(100svh - 90px); padding: 20px 16px 88px; }
+form, .devices { background: white; border: 1px solid #dce3dd; border-radius: 8px; width: min(100%, 442px); padding: 40px; box-shadow: 0 6px 24px #1f4a3508; overflow-wrap: anywhere; }
+h1 { font-size: 31px; line-height: 1.2; margin: 0; font-weight: 680; }
+svg + h1 { margin-top: 16px; }
+p { color: #62716b; margin: 9px 0 30px; }
+label, dt { display: block; margin-top: 20px; font-size: 14px; font-weight: 620; }
+dd { margin: 5px 0 0; color: #465b51; }
+input, button { font: inherit; }
+input { display: block; width: 100%; padding: 12px 14px; border: 1px solid #cad3cd; border-radius: 6px; margin-top: 8px; color: inherit; }
+input:focus, button:focus-visible { outline: 2px solid #22835e; outline-offset: 2px; }
+.password { position: relative; }
+.password input { padding-right: 46px; }
+button { background: transparent; border: 0; color: #136345; padding: 0; font-weight: 650; cursor: pointer; }
+button:disabled { opacity: .65; cursor: wait; }
+.password button { color: #607168; position: absolute; right: 0; top: 0; height: 100%; width: 46px; display: grid; place-items: center; }
+.primary { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; background: #145c43; color: white; border-radius: 6px; margin-top: 26px; min-height: 48px; }
+.primary:hover { background: #104733; }
+footer { text-align: center; font-size: 14px; color: #607168; margin-top: 24px; }
+footer button:hover { text-decoration: underline; }
+[role=alert]:not(:empty) { color: #a32920; margin-top: 14px; font-size: 14px; }
+@media(max-width: 500px) {
+  header { padding: 22px; }
+  form, .devices { padding: 28px 22px; }
+  h1 { font-size: 27px; }
+  main { padding-bottom: 48px; }
+}
+
+input { font-size: 16px; font-weight: 400; }
+h2 { font-size: 17px; margin: 26px 0 10px; }
+.permissions { margin: 0; }
+.permissions div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #e2e8e4; }
+.permissions dt, .permissions dd { margin: 0; font-size: 14px; }
+.permissions dd { text-align: right; }
+
+.password-label { display: flex; justify-content: space-between; align-items: baseline; margin-top: 20px; gap: 8px; }
+.password-label label { margin: 0; }
+.password-label button, .security { font-size: 14px; }
+.security { margin: 20px 0; display: flex; gap: 10px 16px; flex-wrap: wrap; }
+.security span { color: #61756b; }
+.security button:hover, .password-label button:hover { text-decoration: underline; }
+.avatar { border-radius: 50%; object-fit: cover; margin-bottom: 16px; }
+.danger { color: #a22028; margin-top: 22px; }
+.primary.danger { color: white; background: #a22028; }
+.primary.danger:hover { background: #831820; }
