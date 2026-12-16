@@ -1,0 +1,10 @@
+.env
+*.key
+*.crt
+bin/
+obj/
+node_modules/
+.next/
+test-results/
+.test-inbox/
+playwright-report/
