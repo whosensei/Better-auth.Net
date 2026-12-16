@@ -1,0 +1,145 @@
+# Better Auth 1.7.30 operation review
+
+Static review of the local TypeScript snapshot against .NET preview 13. [Test inventory](upstream-tests.csv) tracks source suites separately. An operation can exist while important behaviours remain unmapped. This review covers the default API registry and selected overlapping plugins. It does not certify behavioural parity or review every optional plugin.
+
+**Present** means the primary capability exists. **Partial** means some behaviour or configuration is missing. **Different** means the port uses a different contract or policy. **Missing** means there is no corresponding public operation. **Host** means the business application owns the decision. These labels describe source inspection, independent of test status.
+
+## Decision queue
+
+Review existing features before introducing new plugins. Each row below has a review group and resolution state. Discuss open rows individually. Record the chosen behaviour, rationale, migration impact and test names before closing a row. Local passing tests for a subset leave the remaining differences open. Review the 13 primary capabilities for case coverage too.
+
+| Group | Discussion and exit criteria |
+|---|---|
+| A | Account ownership, linking and delegated consent. Decide provider trust, social-only unlinking, returned credentials and account selectors. Exercise both providers, mismatched owners and isolation |
+| B | User lifecycle and passwords. Decide reauthentication, initial passwords, profile fields, deletion and revocation rules. Verify callbacks, failure cases and policy enforcement |
+| C | Session policy. Decide remember-me, custom fields and account switching. Verify isolation across accounts, devices and hosts |
+| D | MFA. Confirm upstream case coverage for recovery, expiry, replay and device trust |
+| E | Administration. Decide administrator authority, timed suspensions, live session controls and impersonation. Verify actor attribution and denial cases |
+| F | JWT and utilities. Decide key distribution, rotation, generic signing and HTTP compatibility. Verify issuer, audience and tenant binding |
+
+### Preview 13 modules
+
+See the [integration guide](../better-auth-dotnet/docs/modules.md), [SQL and protocol tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules) and [browser tests](../auth-demo/web/tests/passwordless.spec.ts). Each row remains open for full upstream case review.
+
+| Upstream source | Implemented | Remaining differences |
+|---|---|---|
+| [Magic links](../better-auth-main/packages/better-auth/src/plugins/magic-link) and [email OTP](../better-auth-main/packages/better-auth/src/plugins/email-otp) | One-time sign-in, registration, address verification and change, reset, MFA handoff | Fragment and explicit POST flow, no plaintext code retrieval, automatic callback redirects or server OTP generation endpoint |
+| [API key](../better-auth-main/packages/api-key/src) | Personal and organization keys, named configurations, lifecycle, metadata, grants, expiry, usage, refill and request windows | Host owns organization membership and grants. No secondary storage or session emulation |
+| [SSO](../better-auth-main/packages/sso/src) | Static and dynamic providers, DNS TXT verification, OIDC, SP and IdP initiated SAML, encrypted signed assertions and bidirectional POST logout | Host approves trust settings and supplies private keys. Only the documented cryptographic profile is accepted. Logout revokes all sessions for that subject and provider. AuthnRequests are unsigned |
+| [SCIM](../better-auth-main/packages/scim/src) | Discovery, Users and Groups, enterprise schema, manager relationship, membership deltas, paging, AND equality filters, field selection, ETags, access removal | Configured directories only. No arbitrary expression language, bulk or application role sync |
+
+[Keycloak interoperability](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/KeycloakInterop.cs) covers live OIDC and signed SAML sign-in. [Lifecycle tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/EnterpriseLifecycleTests.cs) cover registration, organization grants and SCIM. [SAML tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/SamlLifecycleTests.cs) cover encrypted unsolicited assertions, replay and both logout directions.
+
+### Preview 11 plugin independence
+
+MFA and Social now use [portable contracts](../better-auth-dotnet/docs/using-services.md#portable-plugins). The reference host supplies routes, client state and session issuance. The SQL Server adapters own storage and locks. The dependency change does not close unrelated behavioural parity rows.
+
+### Preview 10 verification and architecture
+
+The [MFA case map](mfa-standards.md#behavioural-evidence) records SQL Server coverage and upstream-specific exceptions. The account lockout setting is independent of the challenge cap. Cookie publication follows successful operation completion. Auth.Security uses core contracts. MFA and social used host internals in preview 10. Preview 11 removes that dependency. No schema change since preview 9.
+
+### Preview 9 two-factor verification
+
+All ten operations have a .NET implementation. [Method and storage decisions](mfa-standards.md) explain the intentional differences. Apply FactorManagement before upgrading clients to the [named proof routes](../better-auth-dotnet/docs/using-services.md#two-factor-management). Pending challenges expire on upgrade. ManagementTests covers replacement, session binding, proof consumption and expiry. DirectServiceTests covers the server boundary. The inventory tracks outstanding case mapping separately.
+
+### Preview 8 administration
+
+The [administration guide](../better-auth-dotnet/docs/tenant-administration.md#user-administration) records the API contracts, host integration and differences from [upstream admin routes](../better-auth-main/packages/better-auth/src/plugins/admin/routes.ts). [Directory tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Administration/DirectoryTests.cs), [native tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Services/DirectServiceTests.cs) and [dashboard tests](../auth-demo/web/tests/administration.spec.ts) cover the main flows. The upstream suite has not been mapped case by case.
+
+### Preview 6 development API decision
+
+Use IApplicationTokenService for local JWT exchange and rotation and IProviderTokenService for delegated provider access. The application endpoints are POST /api/auth/application-tokens/exchange and POST /api/auth/application-tokens/refresh. The [route tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Sessions/ApplicationTokenTests.cs) check that ambiguous paths are unmapped and that rotation rejects replay.
+
+### Preview 5 change evidence
+
+- Delegated token retrieval and refresh are in scope by user decision. Application JWT rotation remains independent. See [provider integration tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Social/ProviderTokenTests.cs), [direct service tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Services/DirectServiceTests.cs), [application rotation tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Sessions/ApplicationTokenTests.cs) and [grant protection tests](../better-auth-dotnet/tests/Auth.UnitTests/ProviderTokenTests.cs). Live consent and production key management need deployment validation.
+- Existing roles and group membership remain host-owned by design. Directory group membership is provisioned separately from application grants.
+
+## Core
+
+[Registry](../better-auth-main/packages/better-auth/src/api/index.ts#L232) · [Routes](../better-auth-main/packages/better-auth/src/api/routes) · [C# contracts](../better-auth-dotnet/src/Auth.Abstractions)
+
+| Operation | Status | Port and follow-up | Review |
+|---|---|---|---|
+| signInSocial | Partial | Social start, Google and Microsoft authorization code flows. No general ID-token sign-in or arbitrary scopes | A · Open |
+| callbackOAuth | Different | Browser relays the code and state to social/complete | A · Open |
+| getSession | Present | ISessionService.GetSessionAsync with tenant-bound session lookup | C · Verify cases |
+| signOut | Present | IAuthService.SignOutAsync | C · Verify cases |
+| signUpEmail | Partial | SignUpAsync requires a name. No per-login rememberMe or callbackURL | C · Open |
+| signInEmail | Partial | SignInAsync has no rememberMe option | C · Open |
+| resetPassword | Present | ResetPasswordAsync with a one-time code | B · Verify cases |
+| verifyPassword | Missing | Internal password confirmation exists. No public current-user verification operation | B · Open |
+| verifyEmail | Different | POST code confirmation instead of GET redirect | B · Open |
+| sendVerificationEmail | Present | SendVerificationEmailAsync with a host email sender | B · Verify cases |
+| changeEmail | Different | Explicit request and confirmation operations | B · Open |
+| changePassword | Different | Always revokes sessions. No choice to keep other sessions | B · Open |
+| setPassword | Missing | Upstream server-only first-password operation, distinct from changing or resetting a password | B · Open |
+| updateSession | Missing | Additional session field updates. RefreshSessionAsync only renews credentials | C · Open |
+| updateUser | Different | IAccountService.UpdateProfileAsync supports partial name and image updates. HTTPS images only. No custom fields | B · Verify cases |
+| deleteUser | Different | RequestDeletionAsync requires opt-in, verified mailbox, reauthentication and email delivery. No immediate deletion | B · Verify cases |
+| requestPasswordReset | Present | RequestPasswordResetAsync | B · Verify cases |
+| requestPasswordResetCallback | Different | Code-based reset instead of redirect callback | B · Open |
+| listSessions | Present | ListSessionsAsync for current user | C · Verify cases |
+| revokeSession | Different | Public session ID instead of a session token | C · Open |
+| revokeSessions | Present | RevokeAllSessionsAsync | C · Verify cases |
+| revokeOtherSessions | Present | RevokeOtherSessionsAsync | C · Verify cases |
+| linkSocialAccount | Partial | Google and Microsoft code flow with original session, matching address and mailbox proof. No direct ID-token link, arbitrary scopes or auto-link | A · Open |
+| listUserAccounts | Different | ILinkedAccounts.ListAsync returns local IDs, providers, link dates and scopes. Passwords live on the user record. Provider subjects stay hashed | A · Verify cases |
+| deleteUserCallback | Different | ConfirmDeletionAsync accepts an expiring single-use POST code in a live owner session. No GET callback or redirect | B · Verify cases |
+| unlinkAccount | Different | UnlinkAsync takes the local account ID. Requires ownership proof, keeps one usable method and invalidates all sessions | A · Verify cases |
+| refreshToken | Different | IProviderTokenService.RefreshAsync exchanges a stored provider grant. Session required. Refresh secrets remain internal. IApplicationTokenService.RefreshAsync rotates local JWT credentials | A · Open |
+| getAccessToken | Partial | IProviderTokenService.GetAccessTokenAsync supports tenant sessions and near-expiry refresh. No stateless account cookie or arbitrary server-side user selection | A · Open |
+| accountInfo | Different | ILinkedAccounts.GetInfoAsync checks the live OIDC subject and returns selected fields. No raw provider payload | A · Verify cases |
+| ok | Missing | Utility endpoint | F · Open |
+| error | Different | Structured failures and demo UI instead of a built-in error page | F · Open |
+
+### Account policy decisions
+
+1. [Upstream linking](../better-auth-main/packages/better-auth/src/oauth2/link-account.ts) checks provider trust or email verification. [The port](../better-auth-dotnet/src/Auth.Social/Accounts/SocialAccounts.cs) requires a matching email and the original verified session. Non-authoritative addresses require a code in that browser. One connection per provider per user is supported.
+2. [Upstream unlink](../better-auth-main/packages/better-auth/src/api/routes/account.ts#L500) and [the port](../better-auth-dotnet/src/Auth.Social/Services/LinkedAccountsHandler.cs) select by local account ID. The port requires password confirmation when usable or a social session under ten minutes old. Removing all sign-in methods is disallowed. The old names-only route and provider-name unlink contract were removed.
+3. [Provider grants](../better-auth-dotnet/docs/using-services.md#application-and-provider-tokens) stay encrypted. The port checks signed refresh identities against issuer and subject and checks the Entra directory. It does not persist raw ID tokens or compare historical Microsoft object IDs. Server-side access by arbitrary user ID and refresh-secret export remain outside this contract.
+4. [Upstream profile and deletion](../better-auth-main/packages/better-auth/src/api/routes/update-user.ts) also support custom fields, hooks and other confirmation modes. The port restricts edits to name and image, and requires explicit email proof for deletion. [Usage and migration](../better-auth-dotnet/docs/using-services.md#self-service-accounts) describe the database and caller changes.
+5. Evidence includes [ownership and deletion tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Social/AccountManagementTests.cs), [native audit tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Services/DirectServiceTests.cs), [token tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Social/ProviderTokenTests.cs) and [browser tests](../auth-demo/web/tests/profile.spec.ts). Provider responses are simulated. Live consent and full upstream case coverage remain open.
+
+## Optional plugins
+
+[Admin](../better-auth-main/packages/better-auth/src/plugins/admin/admin.ts) · [Two-factor](../better-auth-main/packages/better-auth/src/plugins/two-factor) · [Multi-session](../better-auth-main/packages/better-auth/src/plugins/multi-session/index.ts) · [JWT](../better-auth-main/packages/better-auth/src/plugins/jwt/index.ts)
+
+| Operation | Status | Port and follow-up | Review |
+|---|---|---|---|
+| setRole | Host | Roles and groups remain application-owned | E · Host decision |
+| getUser | Present | GetUserAsync by tenant and user ID | E · Verify cases |
+| createUser | Present | Platform user provisioning | E · Verify cases |
+| adminUpdateUser | Different | UpdateUserAsync accepts name, image, email and verification status. Only explicitly supported fields can be written | E · Verify cases |
+| listUsers | Different | UserQuery supports search, exact email, status, verification, membership, MFA, order and paging. No arbitrary schema operators | E · Verify cases |
+| listUserSessions | Present | ListSessionsAsync returns currently valid sessions with safe metadata | E · Verify cases |
+| unbanUser | Present | ReactivateUserAsync requires a new login | E · Verify cases |
+| banUser | Different | SuspendUserAsync supports timed and indefinite blocks. A timed block requires a reason. Expiry is evaluated during access | E · Verify cases |
+| impersonateUser | Different | ImpersonateAsync creates a delegated session tied to the platform login for opted-in host endpoints | E · Verify cases |
+| stopImpersonating | Different | StopImpersonationAsync ends the delegated identity. Platform cookie stays on the admin host | E · Verify cases |
+| revokeUserSession | Different | RevokeSessionAsync selects a local session ID under its owner and tenant | E · Verify cases |
+| revokeUserSessions | Present | Administrator can revoke all sessions for a user | E · Verify cases |
+| removeUser | Present | DeleteUserAsync deletes the tenant identity with cascading authentication data | E · Verify cases |
+| setUserPassword | Different | SetPasswordAsync enforces password policy and revokes all sessions and trusted devices | E · Verify cases |
+| userHasPermission | Host | Exact action IDs and host permission provider | E · Host decision |
+| enableTwoFactor | Present | EnableAsync with proof before activation | D · Verify cases |
+| disableTwoFactor | Different | DisableAsync requires a second proof and checks tenant and provider requirements | D · Verify cases |
+| generateTOTP | Present | ITwoFactorServerService.GenerateTotpAsync | D · Verify cases |
+| getTOTPURI | Present | GetTotpUriAsync with owner confirmation | D · Verify cases |
+| verifyTOTP | Present | verify-totp via VerifyAsync with single-use time steps | D · Verify cases |
+| sendTwoFactorOTP | Present | SendOtpAsync to a verified mailbox | D · Verify cases |
+| verifyTwoFactorOTP | Present | verify-otp via VerifyAsync | D · Verify cases |
+| verifyBackupCode | Present | verify-backup-code via VerifyAsync including sessionless sign-in proof | D · Verify cases |
+| generateBackupCodes | Present | GenerateBackupCodesAsync replaces the set atomically | D · Verify cases |
+| viewBackupCodes | Different | ITwoFactorServerService.ViewBackupCodesAsync requires the confirmed current owner | D · Verify cases |
+| listDeviceSessions | Missing | Multiple signed-in accounts on one device differ from sessions for one user | C · Open |
+| setActiveSession | Missing | No same-device account switching | C · Open |
+| revokeDeviceSession | Missing | No same-device account removal | C · Open |
+| getJwks | Missing | Local HS256 uses a shared secret. Public verification requires a different key design | F · Open |
+| getToken | Different | Local POST exchange for session-bound JWT and refresh credentials | F · Open |
+| signJWT | Partial | Internal session token issuance only | F · Open |
+| verifyJWT | Partial | Internal token validation. No equivalent general server-only operation | F · Open |
+
+## Review procedure
+
+Compare registry names, including server-only functions, before signing off each capability. Link a positive test, denial test, tenant isolation test and intentional deviations for each applicable behaviour in the test inventory. Track unimplemented variants on the [roadmap](port-design.md). Respect existing scope exclusions.

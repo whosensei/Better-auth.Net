@@ -1,0 +1,549 @@
+Source relative to better-auth-main,Area,Initial disposition,Case review,Target tests,Verification
+demo/nextjs/lib/scim-demo-employee.test.ts,nextjs,Review behavior,Pending,,Unverified
+docs/lib/ai-chat/error.test.ts,lib,Outside target scope,Pending,,Unverified
+docs/lib/ai-chat/step.test.ts,lib,Outside target scope,Pending,,Unverified
+docs/lib/api-method.test.ts,lib,Outside target scope,Pending,,Unverified
+docs/lib/copy-schema/index.test.ts,lib,Outside target scope,Pending,,Unverified
+docs/lib/docs-versions.test.ts,lib,Outside target scope,Pending,,Unverified
+docs/lib/llm-text.test.ts,lib,Outside target scope,Pending,,Unverified
+docs/lib/markdown-links.test.ts,lib,Outside target scope,Pending,,Unverified
+docs/lib/page-tree.test.ts,lib,Outside target scope,Pending,,Unverified
+e2e/adapter/test/adapter-factory/adapter-factory.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/adapter-factory/cimd-refresh-test-suite.ts,adapter,Shared suite,Pending,,Unverified
+e2e/adapter/test/adapter-factory/compound-index-test-suite.ts,adapter,Shared suite,Pending,,Unverified
+e2e/adapter/test/adapter-factory/email-lookup-test-suite.ts,adapter,Shared suite,Pending,,Unverified
+e2e/adapter/test/adapter-factory/scim-http-test-suite.ts,adapter,Shared suite,Pending,,Unverified
+e2e/adapter/test/drizzle-adapter/adapter.drizzle.mixed-where.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-adapter/adapter.drizzle.mysql-serial-insert-id.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-adapter/adapter.drizzle.mysql-serial-pool.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-adapter/adapter.drizzle.mysql.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-adapter/adapter.drizzle.pg.increment-one-contention.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-adapter/adapter.drizzle.pg.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-adapter/adapter.drizzle.plural-joins.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-adapter/adapter.drizzle.sqlite.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-adapter/adapter.drizzle.string-dates.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-adapter/adapter.drizzle.use-plural-joins-relationname.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-v2-relations-adapter/adapter.drizzle.affected-count-d1.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-v2-relations-adapter/adapter.drizzle.affected-count-postgres-js.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-v2-relations-adapter/adapter.drizzle.and-or-where.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-v2-relations-adapter/adapter.drizzle.findmany-no-where.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-v2-relations-adapter/adapter.drizzle.insensitive-join.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-v2-relations-adapter/adapter.drizzle.joins-where.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-v2-relations-adapter/adapter.drizzle.like-escape-joins.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-v2-relations-adapter/adapter.drizzle.like-escape.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-v2-relations-adapter/adapter.drizzle.mysql-serial-insert-id.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-v2-relations-adapter/adapter.drizzle.mysql.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-v2-relations-adapter/adapter.drizzle.null-where.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-v2-relations-adapter/adapter.drizzle.pg.increment-one-contention.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-v2-relations-adapter/adapter.drizzle.pg.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-v2-relations-adapter/adapter.drizzle.plural-one-to-one-join.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-v2-relations-adapter/adapter.drizzle.plural-query-key.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-v2-relations-adapter/adapter.drizzle.plural-suffix-trailing-s.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-v2-relations-adapter/adapter.drizzle.schema-check.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-v2-relations-adapter/adapter.drizzle.sqlite.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/drizzle-v2-relations-adapter/adapter.drizzle.string-dates.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/kysely-adapter/adapter.kysely.custom-schema-pg.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/kysely-adapter/adapter.kysely.guarded-write.pg.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/kysely-adapter/adapter.kysely.mssql.test.ts,adapter,Prioritize,Pending,,Unverified
+e2e/adapter/test/kysely-adapter/adapter.kysely.mysql-serial-insert-id.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/kysely-adapter/adapter.kysely.mysql.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/kysely-adapter/adapter.kysely.pg.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/kysely-adapter/adapter.kysely.sqlite.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/kysely-adapter/node-sqlite-dialect.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/kysely-adapter/reservation-id.mssql.test.ts,adapter,Prioritize,Pending,,Unverified
+e2e/adapter/test/kysely-adapter/reservation-id.mysql.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/kysely-adapter/session-revocation-cutoff.mysql.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/kysely-adapter/totp-single-use.mssql.test.ts,adapter,Prioritize,Pending,,Unverified
+e2e/adapter/test/kysely-adapter/totp-single-use.mysql.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/memory-adapter/adapter.memory.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/mongo-adapter/adapter.mongo-db.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/mongo-adapter/organization-invitation.mongo-db.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/prisma-adapter/prisma.mysql.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/prisma-adapter/prisma.pg.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/adapter/test/prisma-adapter/prisma.sqlite.test.ts,adapter,Review behavior,Pending,,Unverified
+e2e/integration/nextjs-demo/e2e/scim-demo.spec.ts,integration,Review behavior,Pending,,Unverified
+e2e/integration/nuxt/e2e/session-hydration.spec.ts,integration,Review for transferable HTTP behavior,Pending,,Unverified
+e2e/integration/solid-vinxi/e2e/test.spec.ts,integration,Review for transferable HTTP behavior,Pending,,Unverified
+e2e/integration/sveltekit/e2e/sveltekit.spec.ts,integration,Review for transferable HTTP behavior,Pending,,Unverified
+e2e/integration/vanilla-node/e2e/cookie-cache-signout.spec.ts,integration,Review for transferable HTTP behavior,Pending,,Unverified
+e2e/integration/vanilla-node/e2e/device-code.spec.ts,integration,Review for transferable HTTP behavior,Pending,,Unverified
+e2e/integration/vanilla-node/e2e/domain.spec.ts,integration,Review for transferable HTTP behavior,Pending,,Unverified
+e2e/integration/vanilla-node/e2e/dynamic-base-url.spec.ts,integration,Review for transferable HTTP behavior,Pending,,Unverified
+e2e/integration/vanilla-node/e2e/postgres-js.spec.ts,integration,Review for transferable HTTP behavior,Pending,,Unverified
+e2e/integration/vanilla-node/e2e/test.spec.ts,integration,Review for transferable HTTP behavior,Pending,,Unverified
+e2e/integration/waku/e2e/waku.spec.ts,integration,Review for transferable HTTP behavior,Pending,,Unverified
+e2e/smoke/test/bun-default-export.spec.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/bun.spec.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/cimd.spec.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/cloudflare.spec.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/deno-default-export.spec.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/deno.spec.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/dpop-interop.spec.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/esbuild.spec.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/expo-metro.spec.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/fixtures/cloudflare/test/async-hooks.test.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/fixtures/cloudflare/test/auth-flow.test.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/fixtures/cloudflare/test/cold-start.test.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/fixtures/cloudflare/test/d1-concurrency.test.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/fixtures/cloudflare/test/migration.test.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/fixtures/cloudflare/test/module-scope.test.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/fixtures/cloudflare/test/plugin-retry.test.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/fixtures/cloudflare/test/schema-check.test.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/fixtures/cloudflare/test/scim.test.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/fixtures/cloudflare/test/verification-lock.test.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/ipv6.spec.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/passkey-preauth.spec.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/redis.spec.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/resource-server.spec.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/saml.spec.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/session-token-refresh.spec.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/typecheck.spec.ts,smoke,Review behavior,Pending,,Unverified
+e2e/smoke/test/vite.spec.ts,smoke,Review behavior,Pending,,Unverified
+packages/api-key/src/adapter.test.ts,api-key,Review behavior,Pending,,Unverified
+packages/api-key/src/api-key.test.ts,api-key,Review behavior,Partial,ModuleTests.PersonalKeysEnforceGrantsOwnershipLimitsAndRevocation,Local scenarios only
+packages/api-key/src/org-api-key.test.ts,api-key,Review behavior,Partial,ModuleTests.OrganizationOwnershipSurvivesManagerChange,Local scenarios only
+packages/api-key/src/session-routes.test.ts,api-key,Review behavior,Pending,,Unverified
+packages/better-auth/src/api/check-endpoint-conflicts.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/api/hook-errors.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/api/index.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/api/middlewares/authorization.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/api/middlewares/origin-check.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/api/rate-limiter/rate-limiter.test.ts,better-auth,Prioritize,Partial,ThrottleTests.cs,SQL fixed windows and tenant-specific lockouts. Browser retry timing.
+packages/better-auth/src/api/routes/account.test.ts,better-auth,Prioritize,Partial,Social/SignInTests.cs and AccountManagementTests.cs and ProviderTokenTests.cs and web/tests/social.spec.ts,Simulated profile lookup and identity mismatch checks. Local IDs and password or fresh social confirmation. No raw provider profile or refresh secret export.
+packages/better-auth/src/api/routes/cookie-cache-fallback.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/api/routes/email-verification.test.ts,better-auth,Prioritize,Partial,EmailVerificationTests.cs,SQL Server and browser tests for credential subset. POST codes replace redirect callbacks.
+packages/better-auth/src/api/routes/error.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/api/routes/password.test.ts,better-auth,Prioritize,Partial,PasswordResetTests.cs,SQL Server and browser tests for credential subset. POST codes replace redirect callbacks.
+packages/better-auth/src/api/routes/session-api.test.ts,better-auth,Prioritize,Partial,"AuthTests.cs, SessionTests.cs, sessions.spec.ts",Device management and explicit POST renewal verified. Public IDs for revocation.
+packages/better-auth/src/api/routes/session-authority.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/api/routes/sign-in.test.ts,better-auth,Prioritize,Partial,CredentialsAndSessionsAreIndependent,SQL Server HTTP tests passed for listed subset
+packages/better-auth/src/api/routes/sign-out.test.ts,better-auth,Prioritize,Partial,"CredentialsAndSessionsAreIndependent, RejectsForeignOrigin",SQL Server HTTP tests passed for listed subset
+packages/better-auth/src/api/routes/sign-up.test.ts,better-auth,Prioritize,Partial,"DuplicateRegistrationIsAtomic, RejectsInvalidCredentials, RegistrationRespectsTenantPolicy",SQL Server HTTP tests passed for listed subset
+packages/better-auth/src/api/routes/update-user.test.ts,better-auth,Prioritize,Partial,PasswordChangeTests.cs and EmailChangeTests.cs and AccountManagementTests.cs and DirectServiceTests.cs and web/tests/profile.spec.ts,Profile patches and confirmed deletion via POST. Custom fields and hooks remain outside current coverage.
+packages/better-auth/src/api/server-only-endpoints.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/api/to-auth-endpoints.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/auth/credential-link-authority.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/auth/full.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/auth/minimal.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/auth/schema-check.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/auth/trusted-origins.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/call.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/client/client-declaration.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/client/client-ssr.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/client/client.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/client/environment.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/client/equality.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/client/parser.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/client/proxy.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/client/query.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/client/react/hydration.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/client/session-refresh.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/client/url.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/context/create-context.production.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/context/create-context.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/context/init-minimal.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/context/init.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/cookies/cookies.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/cookies/secret-rotation.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/crypto/hmac-key-cache.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/crypto/password.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/crypto/purpose.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/crypto/secret-rotation.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/db/account-schema-compat.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/db/db.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/db/exact-match.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/db/get-migration-schema.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/db/get-migration-unsafe-change.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/db/get-migration.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/db/internal-adapter.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/db/paginate-bound-parameters.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/db/secondary-storage-errors.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/db/secondary-storage.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/db/to-zod.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/db/verification.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/db/vetoed-verification.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/instrumentation.db.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/instrumentation.endpoint.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/integrations/next-js.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/oauth2/account-key.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/oauth2/id-token-subject.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/oauth2/link-account.test.ts,better-auth,Prioritize,Partial,Auth.UnitTests/SocialProviderTests.cs and Auth.IntegrationTests/Social and web/tests/social.spec.ts,Local simulations passed - live provider validation pending
+packages/better-auth/src/oauth2/state.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/oauth2/utils.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/package-exports.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/plugins/access/access.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/additional-fields/additional-fields.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/admin/admin-field-authority.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/admin/admin-username.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/admin/admin.test.ts,plugins,Review behavior,Partial,Administration/DirectoryTests.cs and Services/DirectServiceTests.cs and web/tests/administration.spec.ts,Tenant administration and delegated session tests. Host roles and arbitrary field operators differ.
+packages/better-auth/src/plugins/anonymous/anon.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/anonymous/two-factor.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/bearer/bearer.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/captcha/captcha.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/custom-session/custom-session.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/device-authorization/device-authorization.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/device-authorization/schema.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/email-otp/email-otp.attempts.test.ts,plugins,Review behavior,Partial,ModuleTests.EmailProofsAreBoundedAndCannotBeReused,Local scenarios only
+packages/better-auth/src/plugins/email-otp/email-otp.test.ts,plugins,Review behavior,Partial,ModuleTests.OtpConfirmationRespectsCredentialPurpose,Local scenarios only
+packages/better-auth/src/plugins/generic-oauth/generic-oauth.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/haveibeenpwned/haveibeenpwned.test.ts,plugins,Review behavior,Partial,ScreeningTests.cs,Mocked padded range checks and offline rejection across credential flows.
+packages/better-auth/src/plugins/jwt/jwt.test.ts,plugins,Review behavior,Partial,JwtTests.cs and TokenTests.cs,"HS256, tenant session binding, expiry, single-use refresh and revocation. No JWKS."
+packages/better-auth/src/plugins/jwt/multi-alg.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/jwt/rotation.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/jwt/sign-overrides.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/last-login-method/custom-prefix.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/last-login-method/last-login-method.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/magic-link/magic-link.test.ts,plugins,Review behavior,Partial,ModuleTests.EmailProofsAreBoundedAndCannotBeReused,Local scenarios only
+packages/better-auth/src/plugins/magic-link/purpose.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/multi-session/multi-session.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/multi-session/secret-rotation.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/oauth-popup/oauth-popup.client.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/oauth-popup/oauth-popup.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/oauth-proxy/oauth-proxy.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/one-tap/one-tap.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/one-time-token/one-time-token.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/open-api/open-api.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/organization/active-organization-cookie-cache.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/organization/client.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/organization/complete-reads.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/organization/has-permission.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/organization/logical-uniqueness.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/organization/organization-client-declaration.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/organization/organization-hook.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/organization/organization.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/organization/roles.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/organization/routes/crud-access-control.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/organization/routes/crud-invites.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/organization/routes/crud-members.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/organization/routes/crud-org.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/organization/team.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/phone-number/phone-number.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/secret-rotation.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/siwe/siwe.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/test-utils/test-utils.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/two-factor/two-factor.account-lockout.test.ts,plugins,Review behavior,Partial,ChallengeTests and ParityTests and MethodChoiceTests,Local release passed - see mfa-standards.md for case mapping and exceptions
+packages/better-auth/src/plugins/two-factor/two-factor.attempt-cap.test.ts,plugins,Review behavior,Partial,ManagementTests and CommitTests and ParityTests,Local release passed - see mfa-standards.md for case mapping and exceptions
+packages/better-auth/src/plugins/two-factor/two-factor.security.test.ts,plugins,Review behavior,Partial,ManagementTests and EnrollmentTests and MethodChoiceTests,Local release passed - see mfa-standards.md for case mapping and exceptions
+packages/better-auth/src/plugins/two-factor/two-factor.test.ts,plugins,Review behavior,Partial,EnrollmentTests and ManagementTests and web/tests/two-factor.spec.ts,Local release passed - see mfa-standards.md for case mapping and exceptions
+packages/better-auth/src/plugins/two-factor/two-factor.totp-single-use.test.ts,plugins,Review behavior,Partial,TwoFactorTests and ChallengeTests and ParityTests and CommitTests,Local release passed - see mfa-standards.md for case mapping and exceptions
+packages/better-auth/src/plugins/username/username.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/social.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/test-utils/test-instance-cleanup-errors.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/test-utils/test-instance-cleanup.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/test-utils/test-instance-mongodb.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/test-utils/test-instance.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/types/types.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/utils/generic-response.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/utils/placeholder-email.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/utils/request.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/utils/url.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/better-auth/src/utils/wildcard.test.ts,better-auth,Prioritize,Pending,,Unverified
+packages/cimd/src/cache.test.ts,cimd,Review behavior,Pending,,Unverified
+packages/cimd/src/cimd.test.ts,cimd,Review behavior,Pending,,Unverified
+packages/cimd/src/client-store.test.ts,cimd,Review behavior,Pending,,Unverified
+packages/cimd/src/coalescing.test.ts,cimd,Review behavior,Pending,,Unverified
+packages/cimd/src/cross-origin-jwks-uri.test.ts,cimd,Review behavior,Pending,,Unverified
+packages/cimd/src/fetch-governor.test.ts,cimd,Review behavior,Pending,,Unverified
+packages/cimd/src/flows.test.ts,cimd,Review behavior,Pending,,Unverified
+packages/cimd/src/mcp-e2e.test.ts,cimd,Review behavior,Pending,,Unverified
+packages/cimd/src/metadata-refresh.test.ts,cimd,Review behavior,Pending,,Unverified
+packages/cimd/src/node.test.ts,cimd,Review behavior,Pending,,Unverified
+packages/cimd/src/node.tls.test.ts,cimd,Review behavior,Pending,,Unverified
+packages/cimd/src/public-types.test.ts,cimd,Review behavior,Pending,,Unverified
+packages/cimd/src/stale-if-error.node.test.ts,cimd,Review behavior,Pending,,Unverified
+packages/cimd/src/stale-if-error.test.ts,cimd,Review behavior,Pending,,Unverified
+packages/cimd/src/validate-metadata-document.test.ts,cimd,Review behavior,Pending,,Unverified
+packages/cli/src/commands/check.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/src/commands/init/utility/auth-config.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/src/commands/init/utility/database.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/src/commands/init/utility/env.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/src/commands/init/utility/framework.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/src/commands/init/utility/imports.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/src/commands/init/utility/plugin.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/test/ai.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/test/check-package-managers.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/test/check.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/test/create-admin.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/test/exit-codes.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/test/generate-all-db.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/test/generate.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/test/get-config.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/test/info.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/test/init.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/test/install-dependencies.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/test/interactive.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/test/login.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/test/mcp.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/test/migrate-cli.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/test/migrate.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/test/package-info.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/test/secret.test.ts,cli,Review behavior,Pending,,Unverified
+packages/cli/test/upgrade.test.ts,cli,Review behavior,Pending,,Unverified
+packages/core/src/api/no-store.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/async_hooks/index.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/async_hooks/pure.index.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/context/endpoint-context.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/context/request-state.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/context/transaction.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/db/adapter/factory.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/db/adapter/get-id-field.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/db/database-index.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/db/errors.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/db/paginate.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/db/schema-check.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/db/schema-diff.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/db/schema/schema.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/db/secondary-storage-errors.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/db/test/get-default-model-name.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/db/test/get-tables.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/db/test/v1-core-schema.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/env/env-impl.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/env/logger.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/env/runtime.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/error/index.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/instrumentation/attributes.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/instrumentation/instrumentation.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/instrumentation/noop.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/instrumentation/pure.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/oauth2/basic-credentials.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/oauth2/client-assertion.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/oauth2/create-authorization-url.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/oauth2/dpop.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/oauth2/jws.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/oauth2/private-key-jwt-authentication.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/oauth2/refresh-access-token.test.ts,core,Prioritize,Partial,Auth.UnitTests/ProviderTokenTests.cs and Auth.IntegrationTests/Social/ProviderTokenTests.cs,Expiry and scope parsing plus credential rotation and reuse. Resource indicators and custom request options remain open.
+packages/core/src/oauth2/reject-redirects.runtime.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/oauth2/reject-redirects.server.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/oauth2/reject-redirects.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/oauth2/utils.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/oauth2/validate-authorization-code.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/oauth2/validate-token.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/oauth2/verify-id-token.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/oauth2/verify.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/social-providers/apple.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/social-providers/cloudflare.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/social-providers/facebook.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/social-providers/google.test.ts,core,Prioritize,Partial,Auth.UnitTests/SocialProviderTests.cs and Auth.IntegrationTests/Social and web/tests/social.spec.ts,Local simulations passed - live provider validation pending
+packages/core/src/social-providers/microsoft-entra-id.test.ts,core,Prioritize,Partial,Auth.UnitTests/SocialProviderTests.cs and Auth.IntegrationTests/Social and web/tests/social.spec.ts,Local simulations passed - live provider validation pending
+packages/core/src/social-providers/paybin.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/social-providers/paypal.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/social-providers/reddit.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/social-providers/roblox.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/social-providers/social-providers.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/social-providers/tiktok.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/social-providers/twitch.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/social-providers/twitter.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/social-providers/vercel.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/social-providers/wechat.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/types/database.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/utils/async.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/utils/deprecate.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/utils/email.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/utils/fetch-metadata.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/utils/host.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/utils/ip.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/utils/string.test.ts,core,Prioritize,Pending,,Unverified
+packages/core/src/utils/url.test.ts,core,Prioritize,Pending,,Unverified
+packages/drizzle-adapter/src/atomic-mutations.test.ts,drizzle-adapter,Outside target scope,Pending,,Unverified
+packages/drizzle-adapter/src/date-columns.test.ts,drizzle-adapter,Outside target scope,Pending,,Unverified
+packages/drizzle-adapter/src/drizzle-adapter.test.ts,drizzle-adapter,Outside target scope,Pending,,Unverified
+packages/drizzle-adapter/src/join-relation-key.test.ts,drizzle-adapter,Outside target scope,Pending,,Unverified
+packages/drizzle-adapter/src/relations-v2/generate-drizzle-schema.test.ts,drizzle-adapter,Outside target scope,Pending,,Unverified
+packages/drizzle-adapter/src/schema-check.test.ts,drizzle-adapter,Outside target scope,Pending,,Unverified
+packages/electron/test/electron.test.ts,electron,Outside target scope,Pending,,Unverified
+packages/electron/test/oauth-transfer-and-cookies.test.ts,electron,Outside target scope,Pending,,Unverified
+packages/electron/test/secret-rotation.test.ts,electron,Outside target scope,Pending,,Unverified
+packages/electron/test/vetoed-transfer.test.ts,electron,Outside target scope,Pending,,Unverified
+packages/expo/test/client-storage.test.ts,expo,Outside target scope,Pending,,Unverified
+packages/expo/test/expo.test.ts,expo,Outside target scope,Pending,,Unverified
+packages/expo/test/last-login-method.test.ts,expo,Outside target scope,Pending,,Unverified
+packages/i18n/src/i18n.test.ts,i18n,Review behavior,Pending,,Unverified
+packages/kysely-adapter/src/dialect.test.ts,kysely-adapter,Review behavior,Pending,,Unverified
+packages/kysely-adapter/src/increment-one.test.ts,kysely-adapter,Review behavior,Pending,,Unverified
+packages/kysely-adapter/src/kysely-adapter.test.ts,kysely-adapter,Review behavior,Pending,,Unverified
+packages/kysely-adapter/src/schema-check.test.ts,kysely-adapter,Review behavior,Pending,,Unverified
+packages/kysely-adapter/src/sqlite-dialect-mutations.test.ts,kysely-adapter,Review behavior,Pending,,Unverified
+packages/kysely-adapter/src/sqlite-introspector.test.ts,kysely-adapter,Review behavior,Pending,,Unverified
+packages/kysely-adapter/src/with-returning-mysql-insert-id.test.ts,kysely-adapter,Review behavior,Pending,,Unverified
+packages/kysely-adapter/src/with-returning-mysql.test.ts,kysely-adapter,Review behavior,Pending,,Unverified
+packages/mcp/src/handler.test.ts,mcp,Review behavior,Pending,,Unverified
+packages/mcp/src/mcp.test.ts,mcp,Review behavior,Pending,,Unverified
+packages/mcp/src/plugin.test.ts,mcp,Review behavior,Pending,,Unverified
+packages/mcp/src/public-types.test.ts,mcp,Review behavior,Pending,,Unverified
+packages/mcp/src/require-mcp-auth.test.ts,mcp,Review behavior,Pending,,Unverified
+packages/memory-adapter/src/memory-adapter.test.ts,memory-adapter,Outside target scope,Pending,,Unverified
+packages/mongo-adapter/src/mongodb-adapter.test.ts,mongo-adapter,Outside target scope,Pending,,Unverified
+packages/oauth-provider/src/authorize-loopback.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/authorize.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/backchannel-logout.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/base-url-trailing-slash.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/challenge-exposure.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/claim-authority.integration.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/claims.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/client-jwks.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/client-resource.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/client.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/cross-origin-jwks-uri.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/device-code.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/extensions.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/hashed-secret-without-jwt.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/insecure-redirect-uri.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/introspect.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/jwt-verification-errors.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/local-jwks.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/logout-secret-rotation.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/logout.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/metadata.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/no-store.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/oauth-endpoint.integration.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/oauth-endpoint.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/oauth.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/oauthClient/endpoints-discovered-client.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/oauthClient/endpoints-privileges.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/oauthClient/endpoints-rotate-keys.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/oauthClient/endpoints.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/oauthConsent/endpoints.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/oauthResource/endpoints.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/oidc-rs256-profile.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/pairwise.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/pkce-optional.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/post-login.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/private-key-jwt-e2e.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/private-key-jwt-stale-if-error.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/private-key-jwt.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/public-types.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/register.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/resource-binding.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/resource-challenge.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/resource-discovery.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/resource-startup.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/resources-e2e.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/resources.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/revoke.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/schema.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/secret-rotation.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/signed-query.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/standard-claims.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/token-hash.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/token.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/types/zod.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/userinfo.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/utils/query-serialization.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/utils/timestamps.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/oauth-provider/src/validation-flow.test.ts,oauth-provider,Review behavior,Pending,,Unverified
+packages/passkey/src/authenticator-metadata.test.ts,passkey,Review behavior,Pending,,Unverified
+packages/passkey/src/client.test.ts,passkey,Review behavior,Pending,,Unverified
+packages/passkey/src/open-api.test.ts,passkey,Review behavior,Pending,,Unverified
+packages/passkey/src/passkey-algorithms.test.ts,passkey,Review behavior,Pending,,Unverified
+packages/passkey/src/passkey-origin.test.ts,passkey,Review behavior,Pending,,Unverified
+packages/passkey/src/passkey-rp-id.test.ts,passkey,Review behavior,Pending,,Unverified
+packages/passkey/src/passkey-secret-rotation.test.ts,passkey,Review behavior,Pending,,Unverified
+packages/passkey/src/passkey-step-up.test.ts,passkey,Review behavior,Pending,,Unverified
+packages/passkey/src/passkey-uniqueness.test.ts,passkey,Review behavior,Pending,,Unverified
+packages/passkey/src/passkey-user-verification.test.ts,passkey,Review behavior,Pending,,Unverified
+packages/passkey/src/passkey-vetoed-challenge.test.ts,passkey,Review behavior,Pending,,Unverified
+packages/passkey/src/passkey.test.ts,passkey,Review behavior,Pending,,Unverified
+packages/prisma-adapter/src/prisma-adapter.test.ts,prisma-adapter,Outside target scope,Pending,,Unverified
+packages/prisma-adapter/src/schema-check.test.ts,prisma-adapter,Outside target scope,Pending,,Unverified
+packages/redis-storage/test/redis-storage.test.ts,redis-storage,Outside target scope,Pending,,Unverified
+packages/release-tooling/test/actions-output.test.ts,release-tooling,Outside target scope,Pending,,Unverified
+packages/release-tooling/test/change-classifier.test.ts,release-tooling,Outside target scope,Pending,,Unverified
+packages/release-tooling/test/changeset-recommend.test.ts,release-tooling,Outside target scope,Pending,,Unverified
+packages/release-tooling/test/changeset-rewrite.test.ts,release-tooling,Outside target scope,Pending,,Unverified
+packages/release-tooling/test/conventional-header.test.ts,release-tooling,Outside target scope,Pending,,Unverified
+packages/release-tooling/test/generate-structured.test.ts,release-tooling,Outside target scope,Pending,,Unverified
+packages/release-tooling/test/generated-copy.test.ts,release-tooling,Outside target scope,Pending,,Unverified
+packages/release-tooling/test/github.test.ts,release-tooling,Outside target scope,Pending,,Unverified
+packages/release-tooling/test/release-collection.test.ts,release-tooling,Outside target scope,Pending,,Unverified
+packages/release-tooling/test/release-notes-comment.test.ts,release-tooling,Outside target scope,Pending,,Unverified
+packages/release-tooling/test/release-render.test.ts,release-tooling,Outside target scope,Pending,,Unverified
+packages/release-tooling/test/release-rewrite.test.ts,release-tooling,Outside target scope,Pending,,Unverified
+packages/release-tooling/test/release-workflows.test.ts,release-tooling,Outside target scope,Pending,,Unverified
+packages/scim/src/collection-query.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/discovery.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/resource-attribute-projection.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/resource-key.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/schema-conformance.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-active-normalization.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-attribute-names.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-attribute-projection.test.ts,scim,Review behavior,Partial,ModuleTests.ExtendedDirectoryProjectionAndCompoundFilters,Local scenarios only
+packages/scim/src/scim-connections.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-create-uniqueness.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-dynamic-authentication.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-enterprise-user.test.ts,scim,Review behavior,Partial,ModuleTests.ExtendedDirectoryProjectionAndCompoundFilters,Local scenarios only
+packages/scim/src/scim-entra-conformance.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-filter-interoperability.test.ts,scim,Review behavior,Partial,ModuleTests.ExtendedDirectoryProjectionAndCompoundFilters,Local scenarios only
+packages/scim/src/scim-google-conformance.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-group-cardinality.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-group-list-query.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-group-patch-delta.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-groups-v2.test.ts,scim,Review behavior,Partial,ModuleTests.DirectoryLifecycleControlsFederationAndMembership,Local scenarios only
+packages/scim/src/scim-http-contract.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-http-e2e.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-identity-resolution.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-managed-connections.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-null-attributes.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-okta-conformance.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-patch-bounds.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-profile.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-projection.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-provisioning-domain.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-read-limits.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-sqlite.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-sso-http-e2e.test.ts,scim,Review behavior,Partial,ModuleTests.DirectoryLifecycleControlsFederationAndMembership,Local scenarios only
+packages/scim/src/scim-sso-registration.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-user-concurrency.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-user-fencing.test.ts,scim,Review behavior,Pending,,Unverified
+packages/scim/src/scim-user-patch.test.ts,scim,Review behavior,Pending,,Unverified
+packages/sso/src/client-secret-storage.test.ts,sso,Review behavior,Pending,,Unverified
+packages/sso/src/domain-verification-concurrency.test.ts,sso,Review behavior,Pending,,Unverified
+packages/sso/src/domain-verification.test.ts,sso,Review behavior,Partial,ModuleTests.DomainProofIsBoundToTheCurrentRegistration,Local scenarios only
+packages/sso/src/linking/org-assignment.security.test.ts,sso,Review behavior,Pending,,Unverified
+packages/sso/src/linking/org-assignment.test.ts,sso,Review behavior,Pending,,Unverified
+packages/sso/src/oauth-provider.test.ts,sso,Review behavior,Pending,,Unverified
+packages/sso/src/oidc-user-resolution-http-e2e.test.ts,sso,Review behavior,Pending,,Unverified
+packages/sso/src/oidc.test.ts,sso,Review behavior,Partial,ModuleTests.OidcChecksProofAndBinding + ModuleTests.KeycloakInterop,Selected scenarios
+packages/sso/src/oidc/client-secret.test.ts,sso,Review behavior,Pending,,Unverified
+packages/sso/src/oidc/discovery.test.ts,sso,Review behavior,Pending,,Unverified
+packages/sso/src/oidc/id-token.test.ts,sso,Review behavior,Pending,,Unverified
+packages/sso/src/provider-lock.test.ts,sso,Review behavior,Pending,,Unverified
+packages/sso/src/provider-reference.test.ts,sso,Review behavior,Pending,,Unverified
+packages/sso/src/providers.test.ts,sso,Review behavior,Pending,,Unverified
+packages/sso/src/routes/helpers.test.ts,sso,Review behavior,Pending,,Unverified
+packages/sso/src/saml-clock-skew.test.ts,sso,Review behavior,Pending,,Unverified
+packages/sso/src/saml.test.ts,sso,Review behavior,Partial,ModuleTests.SignedSamlRoundTrip + ModuleTests.UnsolicitedEncryptedAssertionAndBidirectionalLogout + ModuleTests.KeycloakInterop,Selected scenarios
+packages/sso/src/saml/algorithms.test.ts,sso,Review behavior,Pending,,Unverified
+packages/sso/src/saml/assertions.test.ts,sso,Review behavior,Pending,,Unverified
+packages/sso/src/saml/response-binding.test.ts,sso,Review behavior,Pending,,Unverified
+packages/sso/src/user-resolution.test.ts,sso,Review behavior,Pending,,Unverified
+packages/sso/src/utils.test.ts,sso,Review behavior,Pending,,Unverified
+packages/stripe/test/checkout.test.ts,stripe,Outside target scope,Pending,,Unverified
+packages/stripe/test/customer-id-input.test.ts,stripe,Outside target scope,Pending,,Unverified
+packages/stripe/test/customer.test.ts,stripe,Outside target scope,Pending,,Unverified
+packages/stripe/test/metadata.test.ts,stripe,Outside target scope,Pending,,Unverified
+packages/stripe/test/middleware.test.ts,stripe,Outside target scope,Pending,,Unverified
+packages/stripe/test/plugin.test.ts,stripe,Outside target scope,Pending,,Unverified
+packages/stripe/test/seat-based-billing.test.ts,stripe,Outside target scope,Pending,,Unverified
+packages/stripe/test/stripe-organization.test.ts,stripe,Outside target scope,Pending,,Unverified
+packages/stripe/test/subscription.test.ts,stripe,Outside target scope,Pending,,Unverified
+packages/stripe/test/utils.test.ts,stripe,Outside target scope,Pending,,Unverified
+packages/stripe/test/webhook.test.ts,stripe,Outside target scope,Pending,,Unverified
+packages/telemetry/src/detectors/detect-runtime.test.ts,telemetry,Review behavior,Pending,,Unverified
+packages/telemetry/src/node.test.ts,telemetry,Review behavior,Pending,,Unverified
+packages/telemetry/src/telemetry.test.ts,telemetry,Review behavior,Pending,,Unverified
+packages/test-utils/src/adapter/cleanup.test.ts,test-utils,Review behavior,Pending,,Unverified
+packages/test-utils/src/adapter/suites/auth-flow.ts,test-utils,Shared suite,Pending,,Unverified
+packages/test-utils/src/adapter/suites/basic.ts,test-utils,Shared suite,Pending,,Unverified
+packages/test-utils/src/adapter/suites/case-insensitive.ts,test-utils,Shared suite,Pending,,Unverified
+packages/test-utils/src/adapter/suites/joins.ts,test-utils,Shared suite,Pending,,Unverified
+packages/test-utils/src/adapter/suites/number-id.ts,test-utils,Shared suite,Pending,,Unverified
+packages/test-utils/src/adapter/suites/transactions.ts,test-utils,Shared suite,Pending,,Unverified
+packages/test-utils/src/adapter/suites/uuid.ts,test-utils,Shared suite,Pending,,Unverified
+packages/test-utils/src/scim-lifecycle.ts,test-utils,Shared suite,Pending,,Unverified
+test/unit/magic-link-secondary-storage.test.ts,unit,Prioritize,Pending,,Unverified
+test/unit/no-multi-clause-adapter-update.test.ts,unit,Prioritize,Pending,,Unverified
+test/unit/oauth-stateless-account-data.test.ts,unit,Prioritize,Pending,,Unverified
+test/unit/proxy-agent/index.spec.ts,unit,Prioritize,Pending,,Unverified
+test/unit/types/db.test.ts,unit,Prioritize,Pending,,Unverified
+test/unit/types/endpoint-method.test.ts,unit,Prioritize,Pending,,Unverified
+test/unit/types/index.test.ts,unit,Prioritize,Pending,,Unverified

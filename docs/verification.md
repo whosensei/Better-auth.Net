@@ -1,0 +1,131 @@
+# Port coverage and release criteria
+
+[Design baseline](port-design.md) · [Operation review](operation-parity.md) · [Source tracker](upstream-tests.csv)
+
+The tracker covers 536 files ending in .test.ts or .spec.ts and 12 additional shared suites and helpers. Initial dispositions come from paths. The rows measure inventory, not completed case review. For each source, enumerate individual behaviors including parameterized cases, record target test names and intentional deviations, then attach a passing CI result or an exclusion reason. Review shared suites once and track applicable SQL Server variants. A passing upstream test alone cannot demonstrate tenant isolation.
+
+## Preview 13 verification
+
+On 13 December 2026, the Keycloak release run passed 242 .NET tests with no skips. The run included 89 unit, 6 portable plugin, 14 architecture and 133 SQL integration tests. All 13 production assemblies exceeded 90% line coverage. Auth.AspNetCore was lowest at 94.59%. Auth.ApiKeys reached 97.87%, Auth.Enterprise 96.71%, Auth.Scim 98.33% and Auth.SqlServer 96.80%. The package consumer restored and verified the local preview 13 artifacts. EF Core reported no pending model changes after EnterpriseLifecycle. The isolated demo passed 46 Playwright tests across desktop and mobile.
+
+Run [tests/keycloak.sh --release](../better-auth-dotnet/tests/keycloak.sh) to include live sign-in. The [Keycloak fixture](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/KeycloakInterop.cs) used a real local Keycloak 26.4.7 server with two separate clients. It checked OIDC code exchange, signed SAML assertion validation, local account creation and replay rejection. The isolated test passed again after pinning the container digest and scoping TLS trust to the test client. The browser suite covers the demo separately.
+
+[Lifecycle tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/EnterpriseLifecycleTests.cs) used an injected TXT resolver, a host organization policy and a tenant-bound SCIM client. [SAML lifecycle tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/SamlLifecycleTests.cs) used locally generated keys to test encrypted assertions, unsolicited login and both logout directions. External DNS propagation, production directories and other identity providers remain unverified. See [supported profiles](../better-auth-dotnet/docs/modules.md).
+
+## Preview 12 verification
+
+On 13 December 2026, the release script passed 89 unit, 6 portable plugin, 14 architecture and 128 SQL Server integration tests. All 13 assemblies passed the 90% line coverage gate. The lowest result was Auth.AspNetCore at 95.31%. The package consumer restored the local artifacts and passed the dependency and identity checks. EF Core reported no pending model changes after KeyRefill.
+
+| Assembly | Line coverage | Evidence |
+|---|---:|---|
+| Auth.Passwordless | 96.77% | [Proof replay, wrong tenant, credential purposes and delivery failure](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/ModuleTests.cs) |
+| Auth.ApiKeys | 97.47% | [Grant checks, quota races, rate windows, refill and revocation](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/ModuleTests.cs) |
+| Auth.Enterprise | 98.36% | [Local signed assertion and simulated OIDC exchange](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/FederationTests.cs) |
+| Auth.Scim | 97.93% | [HTTP directory lifecycle, membership, stale versions and federated access](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/ScimTests.cs) |
+
+The isolated demo run passed 46 Playwright tests across desktop and mobile. The [new browser scenario](../auth-demo/web/tests/passwordless.spec.ts) exercises email OTP and the API key HTTP lifecycle from the browser. Preview 12 used local transport fixtures. See the preview 13 results for live coverage. Full upstream parity remains open in the [operation review](operation-parity.md#preview-13-modules).
+
+## Source map
+
+All paths below are relative to better-auth-main.
+
+| Reference | Port and test focus |
+|---|---|
+| packages/core/src/db/get-tables.ts and packages/better-auth/src/db/internal-adapter.ts | Replace global email assumptions throughout lookup, writes, joins, token consumption, account linking and revocation |
+| packages/better-auth/src/api/routes and src/auth/base.ts within that package | Preserve applicable endpoint contracts. Resolve tenant settings per request and test simultaneous hosts |
+| packages/better-auth/src/plugins/access and admin | Translate string action rules to exact application action IDs. Delegate effective permissions to the host |
+| packages/better-auth/src/integrations/next-js.ts and src/client within that package | Next.js SDK, SSR session reads, Server Actions, cookie propagation, refresh, sign-out and tab synchronization |
+| packages/test-utils/src/adapter/suites and e2e/adapter/test/kysely-adapter | Reuse transaction, join, case normalization, compound uniqueness and MSSQL behavioral cases |
+| e2e/integration/nextjs-demo | Existing SCIM browser example. Add first-party tenant and authentication journeys |
+| packages/cli | Port schema, migration and script workflows to .NET tooling |
+
+## Capability backlog
+
+- Core and extensions include email credentials, recovery, verification, account linking, session management, rate limiting, secret rotation, access, admin, additional fields, custom sessions, multiple sessions, last login method, anonymous users, usernames and internationalization.
+- Sign-in methods include email OTP, phone number, magic links, one-time tokens, two-factor, passkeys, CAPTCHA, compromised password checks, SIWE, social providers, generic OAuth, One Tap, OAuth popup and proxy flows.
+- Protocols include bearer, JWT, device authorization, API keys, OAuth provider, CIMD, MCP, SSO including SAML and OIDC, SCIM and OpenAPI. Include test utilities for supported flows.
+- Exclude Stripe, the organization plugin, non-Next.js clients, other database adapters and Redis storage. Review framework-specific suites for portable behaviors.
+
+## Required new scenarios
+
+| Area | Acceptance check |
+|---|---|
+| Platform | Provision a tenant through the web app, configure it and create its first user. Verify every privileged action including business access, impersonation and suspension against both authorized and ordinary identities. Verify audit attribution |
+| Identity | Same normalized email works in two tenants. Simultaneous duplicate registrations within one tenant produce one account. Password changes, lockout, MFA, linking, deletion and revocation affect only that identity |
+| Host and data | Reject missing, unknown and suspended tenant contexts. Exercise concurrent hosts, foreign keys, background jobs, bulk writes and recovery links across tenants |
+| Policies | Tenant A requires Microsoft and MFA. Tenant B accepts password and Google. Verify UI, direct HTTP and callback enforcement. Test public, admin-created and invitation registration |
+| Groups | With the sample grants, allow Service A edit, deny A delete, allow B delete and limit C to view. Granting only action 3 never grants 1 or 2. Missing service and unavailable provider deny access |
+| Permission freshness | Remove group membership or edit a grant. Repeat the request immediately with the same cookie and then an existing JWT. Verify denial without re-login. Repeat for additions |
+| External subtypes | Create supplier users and invited participants directly under the same tenant. Verify an invited participant works without a supplier and cannot access supplier records through shared group grants alone. Verify an unknown subtype receives no implicit supplier access. Test an application-defined subtype. |
+| Suppliers | Two users in one supplier and one in another share a tenant and service grants. Verify list, detail, export, create, edit and delete boundaries. Repeat across tenants. Verify is_external never confers platform access |
+| Browser | Playwright drives two subdomains in one browser, including SSR, session refresh, sign-out, invitation and recovery. Verify host-specific cookies and independent sessions |
+| SQL lifecycle | Validate fresh install, application schema coexistence, generated SQL, upgrade from previous release and transaction rollback on failed provisioning |
+
+## Tooling and gates
+
+- xUnit v3, Shouldly, NSubstitute and FakeTimeProvider for unit tests. ArchUnitNET checks project dependencies.
+- WebApplicationFactory, Testcontainers.MsSql and WireMock.Net for API, persistence and external provider contracts. Run against real SQL Server on x64 CI. Allow a dedicated test connection on ARM64 developer machines.
+- Vitest for SDK tests and Playwright for Next.js browser tests. BenchmarkDotNet and k6 for performance baselines.
+- Run CI on pull requests. Require at least 90% line coverage per production assembly with Coverlet and passing critical scenarios regardless of coverage. Require applicable unit, SQL, contract and browser tests before feature sign-off.
+- Enable nullable annotations, warnings as errors, centralized dependency versions, cancellation-aware async APIs, public XML docs, OpenAPI and versioned migrations.
+
+## Native services
+
+Run the normal .NET suite with Docker. NativeClientTests checks scoped state and expiration. NativeHandlerTests checks handler signatures across the host and plugins. DirectServiceTests exercises SQL-backed native calls. The demo auth.spec.ts verifies that the HTTP session list agrees with the application session before and after sign-out.
+
+For a local latency sample, run this from better-auth-dotnet with Docker available.
+
+```sh
+AUTH_MEASURE_READS=1 dotnet test tests/Auth.IntegrationTests -c Release --filter FullyQualifiedName~CancelledCallDoesNotSignOut --logger 'console;verbosity=detailed'
+```
+
+This measures 30 sequential session reads after warmup with SQL Server and security checks enabled. It is a diagnostic, with no timing assertion. This refactor adds no new upstream case mappings.
+
+## Audit and social account management
+
+See [authentication history](../better-auth-dotnet/docs/audit.md). DirectServiceTests checks scoped and global queries, platform authorization, exclusion of secrets, policy changes and issued sessions. SocialTests verifies unlink confirmation, session invalidation and removal. The isolated dashboard browser tests verify workspace filters, attribution and revocation from account history. The upstream account suite remains partially mapped.
+
+### Account management preview 7
+
+The December 13, 2026 run passed 85 unit, 106 SQL Server integration and 8 architecture tests. Combined line coverage ranged from 96.40% to 100% across the nine production assemblies. The isolated Chrome run passed 40 cases across desktop and mobile. All nine preview 7 packages built and the package consumer ran.
+
+- AccountContractTests checks typed JSON omission, explicit removal, invalid fields and default deletion policy.
+- AccountManagementTests checks subject mismatches, mailbox proof, remaining login methods, profile isolation, replacement codes, concurrent deletion, replay and JWT invalidation.
+- ProviderTokenTests checks rotation, near-expiry refresh and signed identity changes. DirectServiceTests checks profile and deletion history without secrets.
+- The profile and social browser specs exercise profile editing, confirmed deletion, linking, profile lookup and unlinking. These use a local inbox and simulated provider responses. Production email delivery and live Google and Entra consent remain unverified.
+
+See the [operation register](operation-parity.md#account-policy-decisions) for differences from the TypeScript reference.
+
+### Administration preview 8
+
+The December 13, 2026 run passed 85 unit, 110 SQL Server integration and 8 architecture tests. Combined line coverage ranged from 96.32% to 100% across all nine production assemblies. The nine preview packages built and the sample consumer ran. The full isolated Chrome suite passed 42 cases on desktop and mobile with two workers. A previous concurrent run had four browser timeouts while SQL tests were running. The rerun used the original assertions and timeouts.
+
+DirectoryTests exercises tenant isolation, filtering and edits, password replacement, timed suspension, individual revocation, deletion, delegated identity, expiry and stop. DirectServiceTests verifies original actor attribution and loss of delegated access after revocation and platform sign-out. The management browser flow verifies permitted reports and denied billing under the same delegated identity. See [user administration](../better-auth-dotnet/docs/tenant-administration.md#user-administration) for host responsibilities.
+
+### Two-factor preview 9
+
+On December 13, 2026, 89 unit, 116 SQL Server integration and 8 architecture tests passed. Auth.TwoFactor reached 97.46% line coverage. All nine production assemblies reached 96.27% or higher. Nine preview packages built and the sample consumer passed. All 44 desktop and mobile browser cases passed in an isolated demo with simulated social providers and a test mailbox. The local demo applied FactorManagement and returned 401 for anonymous access to factor settings.
+
+ManagementTests exercises replacement, stale sessions, email expiry, independent challenge limits and recovery without session issuance. SocialFactorManagementRequiresOptInAndRecentLogin verifies the social-only opt-in and ten-minute cutoff. See [MFA decisions](mfa-standards.md) and [remaining upstream case mapping](upstream-tests.csv). Physical authenticator apps and live email delivery were outside this run.
+
+### Architecture and transaction review, preview 10
+
+On December 13, 2026, the local Release run passed 89 unit, 121 SQL Server integration and 8 architecture tests. Combined coverage ranged from 96.48% to 100% across nine production assemblies. Auth.TwoFactor reached 97.44%. Nine packages built and the NuGet consumer passed. A separate Chrome run passed 44 desktop and mobile cases against the social test database with simulated providers.
+
+Run `sh tests/verify.sh` from better-auth-dotnet. CI uses this same script. Each run writes to a fresh directory under artifacts, checks the number of reports against the test projects, discovers production projects under src and enforces 90% line coverage per assembly. An empty results directory failed the check as expected. The browser suite remains a separate check.
+
+| Area | Evidence | Remaining work |
+| --- | --- | --- |
+| Responsibilities | OperationAuthorizer resolves origin, audience, session and tenant. OperationRunner coordinates scope, execution, publication and audit. | Review social provider exchange and grant persistence together before changing refresh serialization. |
+| Plugin independence | SecurityDependsOnlyOnCoreContracts checks the compiled dependency graph. The security package no longer has friend access to either the host or SQL assembly. | Resolved in preview 11 for both Social and MFA. |
+| Transactions | FailedCommitPublishesNothingAndRestoresProof rejects the real SQL commit for TOTP and recovery. It checks response state before commit, HTTP failure, successful retry and replay rejection. NativeClientTests covers delayed native publication. | An uncertain commit outcome needs reconciliation. Audit inserts and external delivery are separate from the authentication transaction. |
+| Behaviour | [MFA evidence and exceptions](mfa-standards.md#behavioural-evidence) | [Operation gaps](operation-parity.md) and upstream suites still marked partial remain open. |
+| Deployment | Release tests and package smoke test passed locally. | Verify production key encryption and rotation, live provider credentials, real email delivery, failover and load in the deployment environment. The local demo reported an unencrypted development key ring. |
+
+### Plugin independence, preview 11
+
+On December 13, 2026, the local Release gate passed 89 unit, 4 portable plugin, 10 architecture and 121 SQL Server integration cases. All nine production assemblies exceeded 90% line coverage. Coverage ranged from 96.37% to 100%, with Auth.TwoFactor at 98.40% and Auth.Social at 97.59%. The isolated desktop and mobile Chrome run passed 44 cases using simulated providers and the local email inbox.
+
+[Portable plugin tests](../better-auth-dotnet/tests/Auth.PluginTests) run under Microsoft.NETCore.App with no web host or database. They exercise TOTP generation, policy changes, challenge issuance, provider discovery and PKCE state binding. [Architecture tests](../better-auth-dotnet/tests/Auth.ArchitectureTests/DependencyTests.cs) check compiled dependencies and friend access. SQL integration tests cover the reference stores, including concurrent verification, rollback, social linking, grant rotation and tenant isolation. No additional persistence provider was certified.
+
+All nine packages built. An early consumer restore selected an older cached package with the same preview version. The release script now isolates the consumer cache, restricts Auth.* to the current build and [verifies hashes and plugin manifests](../better-auth-dotnet/tests/check_plugins.py). The complete script passed on a fresh run. See [host implementation requirements](../better-auth-dotnet/docs/using-services.md#portable-plugins).
