@@ -1,0 +1,20 @@
+<Solution>
+  <Project Path="src/Auth.Abstractions/Auth.Abstractions.csproj" />
+  <Project Path="src/Auth.Core/Auth.Core.csproj" />
+  <Project Path="src/Auth.SqlServer/Auth.SqlServer.csproj" />
+  <Project Path="src/Auth.AspNetCore/Auth.AspNetCore.csproj" />
+  <Project Path="samples/Auth.Server/Auth.Server.csproj" />
+  <Project Path="tests/Auth.PluginTests/Auth.PluginTests.csproj" />
+  <Project Path="tests/Auth.UnitTests/Auth.UnitTests.csproj" />
+  <Project Path="tests/Auth.IntegrationTests/Auth.IntegrationTests.csproj" />
+  <Project Path="src/Auth.Permissions/Auth.Permissions.csproj" />
+  <Project Path="tests/Auth.ArchitectureTests/Auth.ArchitectureTests.csproj" />
+  <Project Path="src/Auth.Jwt/Auth.Jwt.csproj" />
+  <Project Path="src/Auth.TwoFactor/Auth.TwoFactor.csproj" />
+  <Project Path="src/Auth.Social/Auth.Social.csproj" />
+  <Project Path="src/Auth.Security/Auth.Security.csproj" />
+  <Project Path="src/Auth.Passwordless/Auth.Passwordless.csproj" />
+  <Project Path="src/Auth.ApiKeys/Auth.ApiKeys.csproj" />
+  <Project Path="src/Auth.Enterprise/Auth.Enterprise.csproj" />
+  <Project Path="src/Auth.Scim/Auth.Scim.csproj" />
+</Solution>

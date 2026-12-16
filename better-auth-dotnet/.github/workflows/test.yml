@@ -1,0 +1,14 @@
+name: Authentication tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Test Keycloak, SQL and native operations, enforce coverage and verify packages
+        run: sh tests/keycloak.sh --release
