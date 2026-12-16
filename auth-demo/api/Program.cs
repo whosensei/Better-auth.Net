@@ -1,0 +1,102 @@
+using Auth.Abstractions;
+using Auth.ApiKeys;
+using Auth.Passwordless;
+using Auth.Permissions;
+using Auth.Security;
+using Auth.TwoFactor;
+using System.Security.Claims;
+using Auth.AspNetCore;
+using Auth.SqlServer;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+var password = Environment.GetEnvironmentVariable("DEMO_PASSWORD")
+    ?? throw new InvalidOperationException("Run the demo using api.sh.");
+#if SOCIAL_TESTS
+const string database = "StudioSocialTests";
+#else
+const string database = "StudioDemo";
+#endif
+var connection = $"Server=127.0.0.1,15439;Database={database};User Id=sa;Password={password};TrustServerCertificate=True";
+builder.Services.AddAuth(connection, "example.test");
+builder.Services.Configure<AccountOptions>(options => options.AllowDeletion = (_, _) => true);
+builder.Services.AddStudioSocialLogin(builder.Configuration);
+builder.Services.AddCredentialEmails<LocalTestInbox>();
+builder.Services.AddPasswordless(options => options.ForTenant = (_, _) => new(MagicLinks: false));
+builder.Services.AddApiKeys();
+builder.Services.AddTwoFactor(options =>
+{
+    options.Issuer = "Studio";
+    options.ForTenant = (_, _) => new TwoFactorPolicy
+    {
+        AllowTotp = true,
+        AllowEmail = true,
+        AllowRecoveryCodes = true,
+        DeviceLifetime = TimeSpan.FromDays(7)
+    };
+});
+builder.WebHost.ConfigureKestrel(server =>
+    server.Listen(System.Net.IPAddress.Loopback, 7249, endpoint =>
+        endpoint.UseHttps(System.Security.Cryptography.X509Certificates.X509Certificate2
+            .CreateFromPemFile("../demo.crt", "../demo.key"))));
+
+builder.Services.AddAuthSecurity(options =>
+    options.UseConfiguration(builder.Configuration.GetSection("Security")));
+builder.Services.AddAuthentication("Auth").AddAuthSession();
+builder.Services.AddPermissions<StudioPermissionProvider>();
+var app = builder.Build();
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AuthDb>();
+    await db.Database.MigrateAsync();
+    if (args is ["bootstrap-admin" or "reset-admin-password"])
+    {
+        var email = builder.Configuration["Bootstrap:Email"] ?? "";
+        var passwordInput = builder.Configuration["Bootstrap:Password"] ?? "";
+        if (args[0] == "bootstrap-admin")
+            await scope.ServiceProvider.CreatePlatformAdminAsync(email, passwordInput);
+        else
+            await scope.ServiceProvider.ResetPlatformPasswordAsync(email, passwordInput);
+        return;
+    }
+#if SOCIAL_TESTS
+    await db.Database.ExecuteSqlRawAsync("""
+        IF NOT EXISTS (SELECT 1 FROM auth.Tenants WHERE Slug = 'expiry')
+            INSERT INTO auth.Tenants (Id, Slug, Active, AllowRegistration, AllowPassword)
+            VALUES (NEWID(), 'expiry', 1, 1, 1);
+        UPDATE auth.Tenants SET PasswordLifetimeSeconds = 2, FailureLimit = 2 WHERE Slug = 'expiry';
+        """);
+    await TestAdmin.CreateAsync(scope.ServiceProvider, app.Environment);
+#endif
+    // This fixture belongs only to the isolated demo database.
+    await db.Database.ExecuteSqlRawAsync("""
+        IF NOT EXISTS (SELECT 1 FROM auth.Tenants WHERE Slug = 'studio')
+            INSERT INTO auth.Tenants (Id, Slug, Active, AllowRegistration, AllowPassword)
+            VALUES (NEWID(), 'studio', 1, 1, 1);
+        """);
+}
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapAuth();
+app.MapAuthPlatform();
+app.MapWorkspace();
+app.MapGet("/api/me", async (ClaimsPrincipal principal, ISessionService sessions, CancellationToken cancellation) =>
+{
+    var result = await sessions.GetSessionAsync(cancellation);
+    if (!result.IsSuccess) return Results.StatusCode(result.StatusCode);
+    if (result.Value is not { } current) return Results.Unauthorized();
+    return Results.Ok(new
+    {
+        current.User.Image,
+        sessionExpiresAt = current.Session.ExpiresAt,
+        name = principal.Identity!.Name,
+        email = principal.FindFirstValue(ClaimTypes.Email),
+        externalType = principal.FindFirstValue("external_type"),
+        hasPassword = principal.FindFirstValue("has_password") == "true",
+        twoFactorEnabled = principal.FindFirstValue("two_factor_enabled") == "true",
+        emailVerified = principal.FindFirstValue("email_verified") == "true",
+        tenantId = principal.FindFirstValue("tenant_id")
+    });
+}).RequireAuthorization();
+app.Run();
