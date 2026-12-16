@@ -1,0 +1,70 @@
+using Auth.Core.Users;
+using Microsoft.AspNetCore.Http;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using Auth.Core;
+using Auth.SqlServer;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace Auth.AspNetCore;
+
+internal sealed class SessionHandler(IOptionsMonitor<AuthenticationSchemeOptions> options,
+    ILoggerFactory logger, UrlEncoder encoder, AuthDb db, Domain domain, SessionReader sessions,
+    IOptions<ExternalUserOptions> externalUsers, IUserService users)
+    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+{
+    protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        if (Context.GetEndpoint()?.Metadata.GetMetadata<AllowImpersonation>() != null)
+        {
+            if (Request.RouteValues["slug"] is not string target || !Request.Cookies.ContainsKey(PlatformSessions.Cookie))
+                return AuthenticateResult.NoResult();
+            var delegated = await users.GetImpersonationAsync(target, Context.RequestAborted);
+            if (delegated.Value is not { } current || current.Session.ImpersonatedBy == null ||
+                !await db.BindAsync(target, Context.RequestAborted))
+                return AuthenticateResult.Fail("Invalid impersonation.");
+            return Ticket(current.User, current.Session, db.Current!.Id, "impersonation");
+        }
+        if (!Request.Cookies.ContainsKey(SessionCookie.Name) && !Request.Headers.ContainsKey("Authorization"))
+            return AuthenticateResult.NoResult();
+        var slug = TenantHost.Resolve(Request.Host.Host, domain.Value);
+        if (!RequestGuard.IsSameOriginHttps(Context) || slug == null || !await db.BindAsync(slug, Context.RequestAborted))
+            return AuthenticateResult.Fail("Invalid tenant request.");
+
+        var session = await sessions.CurrentAsync(WebClient.Open(Context, domain.Value));
+        if (session == null)
+            return AuthenticateResult.Fail("Invalid or expired session.");
+
+        return Ticket(ProfileMapping.Profile(session.User), ProfileMapping.Session(session, session.Id), session.TenantId,
+            session.TwoFactorVerified ? "mfa" : session.SocialProvider == null ? "pwd" : "federated",
+            session.User.PasswordHash.Length > 0);
+    }
+
+    private AuthenticateResult Ticket(UserResponse user, SessionResponse session, Guid tenantId, string method,
+        bool hasPassword = false)
+    {
+        var classification = UserClassification.Resolve(user.IsExternal,
+            user.ExternalType, externalUsers.Value.Types);
+        if (classification == null)
+            return AuthenticateResult.Fail("Unrecognized user classification.");
+
+        Context.Features.Set(new TenantUser(tenantId, session.UserId, classification));
+        var identity = new ClaimsIdentity(Scheme.Name);
+        identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, session.UserId.ToString()));
+        identity.AddClaim(new Claim(ClaimTypes.Name, user.Name));
+        identity.AddClaim(new Claim(ClaimTypes.Email, user.Email));
+        identity.AddClaim(new Claim("email_verified", user.EmailVerified ? "true" : "false"));
+        identity.AddClaim(new Claim("has_password", hasPassword ? "true" : "false"));
+        identity.AddClaim(new Claim("two_factor_enabled", user.TwoFactorEnabled ? "true" : "false"));
+        identity.AddClaim(new Claim("amr", method));
+        if (session.ImpersonatedBy is Guid admin) identity.AddClaim(new Claim("impersonated_by", admin.ToString()));
+        identity.AddClaim(new Claim("sid", session.Id.ToString()));
+        identity.AddClaim(new Claim("tenant_id", tenantId.ToString()));
+        identity.AddClaim(new Claim("user_type", classification.Category));
+        if (user.ExternalType != null)
+            identity.AddClaim(new Claim("external_type", user.ExternalType));
+        return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name));
+    }
+}

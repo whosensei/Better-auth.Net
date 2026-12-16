@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Auth.Abstractions/Auth.Abstractions.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../src/Auth.SqlServer/Auth.SqlServer.csproj" />
+    <InternalsVisibleTo Include="Auth.UnitTests" />
+  </ItemGroup>
+</Project>

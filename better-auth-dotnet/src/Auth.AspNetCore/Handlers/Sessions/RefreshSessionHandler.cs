@@ -1,0 +1,35 @@
+using Auth.SqlServer;
+using Microsoft.EntityFrameworkCore;
+
+namespace Auth.AspNetCore;
+
+internal sealed class RefreshSessionHandler(
+    SessionReader reader,
+    TenantSessionPolicy policy,
+    TimeProvider clock,
+    AuthDb db)
+{
+    internal async Task<AuthResult<SessionRenewal>> HandleAsync(OperationContext client)
+    {
+        if ((client.Authorization != null) ||
+            !client.TryRead(SessionCookie.Name, out var cookie))
+            return new(401, null);
+
+        var current = await reader.CurrentAsync(client);
+        if (current == null)
+            return new(401, null);
+
+        var now = clock.GetUtcNow();
+        var expires = policy.Current.Renew(current.CreatedAt, current.ExpiresAt, now);
+        if (expires == null)
+            return new(401, null);
+
+        var updated = await db.Sessions.Where(s => s.Id == current.Id && s.ExpiresAt == current.ExpiresAt)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.ExpiresAt, expires.Value), client.Cancellation);
+        if (updated == 0)
+            return new(409, null);
+
+        SessionCookie.Write(client, cookie, expires.Value);
+        return new(200, new SessionRenewal(expires.Value));
+    }
+}
