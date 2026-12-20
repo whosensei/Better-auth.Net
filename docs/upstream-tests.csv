@@ -217,7 +217,7 @@ packages/better-auth/src/plugins/organization/routes/crud-invites.test.ts,plugin
 packages/better-auth/src/plugins/organization/routes/crud-members.test.ts,plugins,Review behavior,Pending,,Unverified
 packages/better-auth/src/plugins/organization/routes/crud-org.test.ts,plugins,Review behavior,Pending,,Unverified
 packages/better-auth/src/plugins/organization/team.test.ts,plugins,Review behavior,Pending,,Unverified
-packages/better-auth/src/plugins/phone-number/phone-number.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/phone-number/phone-number.test.ts,plugins,Review behavior,Partial,Modules/PhoneNumberTests.cs and web/tests/phone.spec.ts,See phone-cases.csv and phone-parity.md for the SQL cases and intentional differences
 packages/better-auth/src/plugins/secret-rotation.test.ts,plugins,Review behavior,Pending,,Unverified
 packages/better-auth/src/plugins/siwe/siwe.test.ts,plugins,Review behavior,Pending,,Unverified
 packages/better-auth/src/plugins/test-utils/test-utils.test.ts,plugins,Review behavior,Pending,,Unverified

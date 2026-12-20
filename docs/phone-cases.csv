@@ -1,0 +1,106 @@
+Upstream group,Upstream case,Port decision,PhoneNumberTests method,Scope or difference
+phone-number,should send verification code,SQL test,PhoneRegistrationResetAndPasswordLoginRespectSessionsAndPurposes,
+phone-number,should verify phone number,SQL test,PhoneRegistrationResetAndPasswordLoginRespectSessionsAndPurposes,
+phone-number,shouldn't verify again with the same code,SQL test,PhoneRegistrationResetAndPasswordLoginRespectSessionsAndPurposes,
+phone-number,should update phone number,SQL test,PhoneLinkRequiresOwnerAndRejectsStaleRecoveryAfterReplacement,
+phone-number,should not verify if code expired,SQL test,PhoneAttemptsExpiryReplacementAndDeliveryErrorsFailClosed,
+consume phone-number OTP,consumes an OTP server-side without creating a user or session,Related test,PhoneAttemptsExpiryReplacementAndDeliveryErrorsFailClosed,Server-only consumption and replay checked. The test does not inspect every table for side effects.
+consume phone-number OTP,keeps a reset request from replacing another number's code,Related test,RecoveryAndVerificationKeepIndependentRowsAndCountEachWrongCodeOnce,Separate purpose columns and exact recipient matching replace concatenated identifiers.
+consume phone-number OTP,is exposed through the server API only,SQL test,PhoneProofsAreSingleUseAndTenantBoundEvenDuringConcurrentRedemption,
+consume phone-number OTP,keeps attempt limiting active when a stored attempt count is corrupt,Different,DeliveryCooldownAndEncryptedProofRemainScopedToRecipient,A negative SQL counter invalidates the proof immediately.
+consume phone-number OTP,honors allowedAttempts set to 0,SQL test,PhoneRegistrationHonorsTenantPolicy,
+phone-number callbackOnVerification on updatePhoneNumber,fires when verifying a new phone number on an authenticated session,SQL test,LinkingAnOwnedNumberCannotTransferItOrFireTheVerificationCallback,
+phone-number send otp error handling,should return an error when sendOTP fails without background tasks,SQL test,PhoneAttemptsExpiryReplacementAndDeliveryErrorsFailClosed,
+phone-number send otp background task handling,should keep succeeding when sendOTP fails in a background task,Host,PhoneAttemptsExpiryReplacementAndDeliveryErrorsFailClosed,Host queues delivery. Synchronous delivery errors cancel the issue.
+phone-number send otp background handler failures,should keep succeeding when the background task handler throws,Host,PhoneAttemptsExpiryReplacementAndDeliveryErrorsFailClosed,Host queues delivery. Synchronous delivery errors cancel the issue.
+phone auth flow,should send otp,SQL test,PhoneRegistrationResetAndPasswordLoginRespectSessionsAndPurposes,
+phone auth flow,should verify phone number and create user & session,SQL test,PhoneRegistrationResetAndPasswordLoginRespectSessionsAndPurposes,
+phone auth flow,should go through send-verify and sign-in the user,SQL test,PhoneProofsAreSingleUseAndTenantBoundEvenDuringConcurrentRedemption,
+phone auth flow,should set password and update user,SQL test,PhoneRegistrationResetAndPasswordLoginRespectSessionsAndPurposes,
+phone auth flow,should sign in with phone number and password,SQL test,PhoneRegistrationResetAndPasswordLoginRespectSessionsAndPurposes,
+phone auth flow,should sign in with new email,SQL test,PhoneRegistrationResetAndPasswordLoginRespectSessionsAndPurposes,
+verify phone-number,should verify the last code,SQL test,PhoneAttemptsExpiryReplacementAndDeliveryErrorsFailClosed,
+verify phone-number,should block after exceeding allowed attempts,SQL test,PhoneAttemptsExpiryReplacementAndDeliveryErrorsFailClosed,
+verify phone-number race condition protection,should allow exactly one success when the same code is verified concurrently,SQL test,PhoneProofsAreSingleUseAndTenantBoundEvenDuringConcurrentRedemption,
+verify phone-number race condition protection,should increment the stored attempt counter by exactly one per wrong code,SQL test,RecoveryAndVerificationKeepIndependentRowsAndCountEachWrongCodeOnce,
+reset password flow attempts,should block reset password after exceeding allowed attempts,SQL test,PhoneLinkRequiresOwnerAndRejectsStaleRecoveryAfterReplacement,
+reset password flow attempts,should successfully reset password with correct code,SQL test,PhoneRegistrationResetAndPasswordLoginRespectSessionsAndPurposes,
+reset password flow attempts,should reset password and create credential account,SQL test,PhoneRegistrationResetAndPasswordLoginRespectSessionsAndPurposes,
+reset password flow attempts,shouldn't allow to re-use the same OTP code,SQL test,PhoneRegistrationResetAndPasswordLoginRespectSessionsAndPurposes,
+reset password guess accounting,compares no more than the allowed attempts of concurrent reset guesses,SQL test,ConcurrentProviderResetGuessesReserveOnlyTheAllowedAttempts,
+reset password with requireVerification,does not reset the password through an unverified number,Different,,Only verified numbers are persisted. There is no pending-number sign-in or reset path.
+reset password with requireVerification,does not add a password to a passwordless account through an unverified number,Different,,Only verified numbers are persisted. There is no pending-number sign-in or reset path.
+reset password with requireVerification,resets the password through a verified number,SQL test,PhoneRegistrationResetAndPasswordLoginRespectSessionsAndPurposes,
+reset password session revocation,should revoke all sessions after password reset when configured,Different,PhoneRegistrationResetAndPasswordLoginRespectSessionsAndPurposes,All successful resets revoke sessions.
+reset password session revocation,keeps the old password and sessions when session revocation fails,Related test,FailedPhoneResetCommitPreservesPasswordAndSession,Reject transaction commit after the revocation write and verify rollback.
+reset password session revocation,leaves the OTP usable when the new password is rejected,SQL test,PhoneRegistrationResetAndPasswordLoginRespectSessionsAndPurposes,
+reset password onPasswordReset callback,should call onPasswordReset after phone number password reset,SQL test,ProviderVerificationIsBoundToCurrentIssueAndRunsOnlyAfterPasswordValidation,
+phone number verification requirement,should not allow sign in with unverified phone number and trigger OTP send,Different,,Only verified numbers are persisted. There is no pending-number sign-in or reset path.
+phone number at user creation,rejects a phone number sent with email sign-up,SQL test,OtherRoutesCannotAssignOrOverwritePhoneCredentials,
+phone number at user creation,treats an empty phone number on email sign-up as no number,SQL test,OtherRoutesCannotAssignOrOverwritePhoneCredentials,
+phone number at user creation,rejects a phone number sent with email OTP sign-in,SQL test,OtherRoutesCannotAssignOrOverwritePhoneCredentials,
+phone number at user creation,drops a phone number mapped from a social provider profile,Type restriction,,Provider profile mapping has no phone credential field.
+phone number at user creation,still stores a number verified through the plugin,SQL test,PhoneRegistrationResetAndPasswordLoginRespectSessionsAndPurposes,
+phone number at user creation,rejects phoneNumber identically for new and existing emails in generic sign-up mode,SQL test,OtherRoutesCannotAssignOrOverwritePhoneCredentials,
+phone number on account linking,does not store a number mapped from the linked provider profile,Type restriction,,Provider profile mapping has no phone credential field.
+phone number on account linking,keeps a verified number when the provider maps the same number,Type restriction,,Provider profile mapping has no phone credential field.
+phone number on account linking,keeps a verified number when the provider maps an empty number,Type restriction,,Provider profile mapping has no phone credential field.
+phone number on account linking,control: stores a number written by server code outside a request,Different,,A raw unverified phone write is not a public operation.
+updateUser phone number update prevention,should prevent updating phone number via updateUser,SQL test,OtherRoutesCannotAssignOrOverwritePhoneCredentials,
+updateUser phone number disassociation,should null phone number and reset verified flag atomically,Different,PhoneRegistrationResetAndPasswordLoginRespectSessionsAndPurposes,Confirmed removal uses a dedicated operation and requires verified email.
+updateUser phone number disassociation,should let another user claim the released number via verify,Different,PhoneRegistrationResetAndPasswordLoginRespectSessionsAndPurposes,Confirmed removal uses a dedicated operation and requires verified email.
+signUpOnVerification with additionalFields,should create user with additional fields from body,Different,RegistrationForwardsOnlyConfiguredProfileFieldsToProvisioning,Configured string fields reach host provisioning through additionalFields.
+custom verifyOTP,should call custom verifyOTP when provided,SQL test,ProviderVerificationIsBoundToCurrentIssueAndRunsOnlyAfterPasswordValidation,
+custom verifyOTP,should reject verification when custom verifyOTP returns false,SQL test,ProviderVerificationIsBoundToCurrentIssueAndRunsOnlyAfterPasswordValidation,
+custom verifyOTP,should not use internal verification logic when custom verifyOTP is provided,SQL test,ProviderVerificationIsBoundToCurrentIssueAndRunsOnlyAfterPasswordValidation,
+custom verifyOTP,should work with updatePhoneNumber using custom verifyOTP,SQL test,LinkingAnOwnedNumberCannotTransferItOrFireTheVerificationCallback,
+custom verifyOTP / password reset,should use custom verifyOTP when resetting the password,SQL test,ProviderVerificationIsBoundToCurrentIssueAndRunsOnlyAfterPasswordValidation,
+custom verifyOTP / password reset,should not spend the provider code when the new password is rejected,SQL test,ProviderVerificationIsBoundToCurrentIssueAndRunsOnlyAfterPasswordValidation,
+custom verifyOTP / password reset,should reject a reset code that custom verifyOTP refuses,SQL test,ProviderVerificationIsBoundToCurrentIssueAndRunsOnlyAfterPasswordValidation,
+custom verifyOTP,should delegate server-side consumption to custom verifyOTP without an internal record,Different,ProviderVerificationIsBoundToCurrentIssueAndRunsOnlyAfterPasswordValidation,Provider code verification requires a protected local reference.
+phone-number validateUserInfo provisioning gate,rejects phone-number sign-up when validateUserInfo returns error,SQL test,PhoneRegistrationCanBeVetoedBeforeCreation,
+phone-number sign-in password length,should reject a password longer than maxPasswordLength before hashing,SQL test,PhoneRegistrationResetAndPasswordLoginRespectSessionsAndPurposes,
+updateUser with a request that has no body,should answer with 400 when the body is undefined,SQL test,ProfileUpdateRejectsMissingOrNonObjectBodies,
+updateUser with a request that has no body,should answer with 400 when the body is null,SQL test,ProfileUpdateRejectsMissingOrNonObjectBodies,
+updateUser with a request that has no body,"should answer with 400 when the body is ""phoneNumber""",SQL test,ProfileUpdateRejectsMissingOrNonObjectBodies,
+phone-number verification rows,keeps one row per identifier when send-otp is requested again,Related test,PhoneAttemptsExpiryReplacementAndDeliveryErrorsFailClosed,"Newest code wins. SQL key enforces one row per tenant, purpose and number."
+phone-number verification rows,keeps one row per identifier when request-password-reset is requested again,SQL test,RecoveryAndVerificationKeepIndependentRowsAndCountEachWrongCodeOnce,
+phone-number verification rows,keeps one row per identifier when sign-in is requested again,Different,,Only verified numbers are persisted. There is no pending-number sign-in or reset path.
+phone-number verification rows,reports an unregistered number when sign-up on verification is off,SQL test,PhoneRegistrationHonorsTenantPolicy,
+phone-number verification rows,accepts the newest code sent while a wrong guess is checked,Related test,ProviderVerificationIsBoundToCurrentIssueAndRunsOnlyAfterPasswordValidation,Slow provider response cannot consume a replacement. Local comparisons execute under the row lock.
+phone-number verification rows,accepts the newest code sent while a wrong guess is checked in secondary storage,Outside SQL scope,,"No secondary or mirrored storage, hashed identifiers or custom row ID strategy."
+phone-number verification rows,sends otp when the adapter schema omits secondary-only verification,Outside SQL scope,,"No secondary or mirrored storage, hashed identifiers or custom row ID strategy."
+phone-number verification rows,accepts a code sent after the previous one was exhausted,Related test,ConcurrentProviderResetGuessesReserveOnlyTheAllowedAttempts,Provider recovery can be reissued after exhaustion.
+phone-number verification rows,keeps every delivered code valid when concurrent sends collide,Different,DeliveryCooldownAndEncryptedProofRemainScopedToRecipient,Cooldown suppresses competing deliveries. With cooldown disabled the latest SQL issue wins.
+phone number OTP issuance vetoed by a verification hook,refuses to send a verification code that was not stored,Related test,FailedProofWritesCannotTriggerDeliveryOrExposeRecoveryEligibility,SQL commit veto simulates a failed issue before delivery.
+phone number OTP issuance vetoed by a verification hook,refuses to send a replacement code that was not stored after a colliding send,Related test,FailedProofWritesCannotTriggerDeliveryOrExposeRecoveryEligibility,SQL commit veto simulates a failed issue before delivery.
+phone number OTP issuance vetoed by a verification hook,"does not send a password reset code that was not stored, and does not reveal the account",Related test,FailedProofWritesCannotTriggerDeliveryOrExposeRecoveryEligibility,SQL commit veto simulates a failed issue before delivery.
+phone-number storeOTP,"keeps the code out of the stored row, counts a wrong guess, and verifies it with hashed",Outside SQL scope,,Only authenticated Data Protection storage is supported.
+phone-number storeOTP,"keeps the code out of the stored row, counts a wrong guess, and verifies it with encrypted",Related test,DeliveryCooldownAndEncryptedProofRemainScopedToRecipient,Protected storage and corruption checks. Guess counts are checked separately.
+phone-number storeOTP,"keeps the code out of the stored row, counts a wrong guess, and verifies it with a custom hasher",Outside SQL scope,,Only authenticated Data Protection storage is supported.
+phone-number storeOTP,"keeps the code out of the stored row, counts a wrong guess, and verifies it with a custom encryptor",Outside SQL scope,,Only authenticated Data Protection storage is supported.
+phone-number storeOTP,resets the password with an encrypted reset code,SQL test,RecoveryAndVerificationKeepIndependentRowsAndCountEachWrongCodeOnce,
+phone-number storeOTP,keeps the code out of the row written when an unverified number signs in,Different,,Only verified numbers are persisted. There is no pending-number sign-in or reset path.
+phone-number storeOTP,rejects a code stored before switching to encrypted storage as invalid,Outside SQL scope,,Only authenticated Data Protection storage is supported.
+phone-number storeOTP,does not revive a replaced code after a slow wrong guess,Related test,ProviderVerificationIsBoundToCurrentIssueAndRunsOnlyAfterPasswordValidation,Slow provider response cannot consume a replacement. Local comparisons execute under the row lock.
+phone-number storeOTP,rejects a stale code without consuming a code reissued during its check,Related test,ProviderVerificationIsBoundToCurrentIssueAndRunsOnlyAfterPasswordValidation,Slow provider response cannot consume a replacement. Local comparisons execute under the row lock.
+phone-number storeOTP,sends only a usable code when concurrent sends collide with hashed,Outside SQL scope,,Only authenticated Data Protection storage is supported.
+phone-number storeOTP,sends only a usable code when concurrent sends collide with encrypted,Different,DeliveryCooldownAndEncryptedProofRemainScopedToRecipient,Cooldown suppresses competing deliveries. With cooldown disabled the latest SQL issue wins.
+phone number OTP guessed while a newer code was sent,does not revive the older code after the newer one was used in database storage,Related test,ProviderVerificationIsBoundToCurrentIssueAndRunsOnlyAfterPasswordValidation,Slow provider response cannot consume a replacement. Local comparisons execute under the row lock.
+phone number OTP guessed while a newer code was sent,does not revive the older code after the newer one was used in database with custom ids storage,Outside SQL scope,,"No secondary or mirrored storage, hashed identifiers or custom row ID strategy."
+phone number OTP guessed while a newer code was sent,does not revive the older code after the newer one was used in database with hashed identifiers storage,Outside SQL scope,,"No secondary or mirrored storage, hashed identifiers or custom row ID strategy."
+phone number OTP guessed while a newer code was sent,does not revive the older code after the newer one was used in secondary storage,Outside SQL scope,,"No secondary or mirrored storage, hashed identifiers or custom row ID strategy."
+phone number OTP guessed while a newer code was sent,does not revive the older code after the newer one was used in secondary with hashed identifiers storage,Outside SQL scope,,"No secondary or mirrored storage, hashed identifiers or custom row ID strategy."
+phone number OTP guessed while a newer code was sent,does not revive the older code after the newer one was used in mirrored storage,Outside SQL scope,,"No secondary or mirrored storage, hashed identifiers or custom row ID strategy."
+phone number OTP attempts counted in place,verifies once when the same code is submitted twice at once in database storage,SQL test,PhoneProofsAreSingleUseAndTenantBoundEvenDuringConcurrentRedemption,
+phone number OTP attempts counted in place,verifies once when the same code is submitted twice at once in database with custom ids storage,Outside SQL scope,,"No secondary or mirrored storage, hashed identifiers or custom row ID strategy."
+phone number OTP attempts counted in place,verifies once when the same code is submitted twice at once in database with hashed identifiers storage,Outside SQL scope,,"No secondary or mirrored storage, hashed identifiers or custom row ID strategy."
+phone number OTP attempts counted in place,verifies once when the same code is submitted twice at once in secondary storage,Outside SQL scope,,"No secondary or mirrored storage, hashed identifiers or custom row ID strategy."
+phone number OTP attempts counted in place,verifies once when the same code is submitted twice at once in secondary with hashed identifiers storage,Outside SQL scope,,"No secondary or mirrored storage, hashed identifiers or custom row ID strategy."
+phone number OTP attempts counted in place,verifies once when the same code is submitted twice at once in mirrored storage,Outside SQL scope,,"No secondary or mirrored storage, hashed identifiers or custom row ID strategy."
+phone number OTP attempts counted in place,compares no more than the allowed attempts of a burst of codes in database storage,Related test,ConcurrentProviderResetGuessesReserveOnlyTheAllowedAttempts,Concurrent provider guesses are bounded by atomic SQL reservations.
+phone number OTP attempts counted in place,compares no more than the allowed attempts of a burst of codes in database with custom ids storage,Outside SQL scope,,"No secondary or mirrored storage, hashed identifiers or custom row ID strategy."
+phone number OTP attempts counted in place,compares no more than the allowed attempts of a burst of codes in database with hashed identifiers storage,Outside SQL scope,,"No secondary or mirrored storage, hashed identifiers or custom row ID strategy."
+phone number OTP attempts counted in place,compares no more than the allowed attempts of a burst of codes in secondary storage,Outside SQL scope,,"No secondary or mirrored storage, hashed identifiers or custom row ID strategy."
+phone number OTP attempts counted in place,compares no more than the allowed attempts of a burst of codes in secondary with hashed identifiers storage,Outside SQL scope,,"No secondary or mirrored storage, hashed identifiers or custom row ID strategy."
+phone number OTP attempts counted in place,compares no more than the allowed attempts of a burst of codes in mirrored storage,Outside SQL scope,,"No secondary or mirrored storage, hashed identifiers or custom row ID strategy."

@@ -11,6 +11,13 @@ internal sealed class SessionReader(AuthDb db, TimeProvider clock, TenantSession
 {
     private Task<Session?>? current;
 
+    internal string AuthenticationMethod(Session session)
+    {
+        if (session.TwoFactorVerified) return "mfa";
+        if (session.SocialProvider is not { } hash) return "pwd";
+        return providers.FirstOrDefault(p => p.EnabledHashes.Contains(hash))?.AuthenticationMethod(hash) ?? "federated";
+    }
+
     internal IQueryable<Session> Active()
     {
         var now = clock.GetUtcNow();

@@ -3,6 +3,8 @@ title: "C# services"
 description: "Use dependency injection, client scopes, plugins and transaction boundaries."
 ---
 
+For [phone authentication](/passwordless#phone-authentication), register `AddPhoneNumber` from Auth.Passwordless with an SMS sender. Use `IPhoneNumberService` for OTP verification, phone and password sign-in, recovery and number changes.
+
 Reference Auth.AspNetCore for dependency injection and SQL Server, plus the plugin packages you use. Auth.Abstractions contains the public contracts and has no dependency on ASP.NET Core or EF Core. The bundled host uses .NET 10 and the ASP.NET Core shared framework. Apply SQL Server migrations through EnterpriseLifecycle. [Preview 13 modules](/modules) explains the four additional plugins and their host contracts.
 
 ## Registration

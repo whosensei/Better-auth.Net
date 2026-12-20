@@ -74,6 +74,7 @@ public static partial class Endpoints
         var registered = routes.ServiceProvider.GetRequiredService<IServiceProviderIsService>();
         if (registered.IsService(typeof(ITwoFactorService))) TwoFactorRoutes.Map(group);
         if (registered.IsService(typeof(ISocialLoginService))) SocialRoutes.Map(group);
+        if (registered.IsService(typeof(IPhoneNumberService))) PhoneRoutes.Map(operations);
         if (registered.IsService(typeof(IPasswordlessService))) PasswordlessRoutes.Map(operations);
         if (registered.IsService(typeof(IApiKeyService))) ApiKeyRoutes.Map(operations);
         if (registered.IsService(typeof(IEnterpriseService))) EnterpriseRoutes.Map(operations);

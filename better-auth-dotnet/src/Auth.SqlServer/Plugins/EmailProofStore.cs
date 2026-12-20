@@ -46,11 +46,30 @@ internal sealed class EmailProofStore(AuthDb db, TimeProvider clock) : IEmailPro
         if (row == null || row.ExpiresAt <= clock.GetUtcNow()) return null;
         var ticket = new EmailTicket(row.Email, kind, row.ProtectedCode, row.OwnerId, row.CredentialVersion,
             row.IssuedAt, row.ExpiresAt);
-        var valid = matches(ticket);
-        if (valid || ++row.Failures >= limit) Proofs.Remove(row);
+        var valid = row.Failures >= 0 && row.Failures < limit && matches(ticket);
+        if (valid || row.Failures < 0 || row.Failures >= limit - 1) Proofs.Remove(row);
+        else row.Failures++;
         await db.SaveChangesAsync(cancellation);
         await tx.CommitAsync(cancellation);
         return valid ? ticket : null;
+    }
+
+    public async Task<EmailTicket?> RedeemExternalAsync(string recipient, string kind, Func<EmailTicket, Task<bool>> verify,
+        int limit, CancellationToken cancellation)
+    {
+        // Account for the attempt before calling out. Never hold a SQL lock across provider I/O.
+        var row = await Proofs.AsNoTracking().SingleOrDefaultAsync(x => x.Email == recipient && x.Kind == kind, cancellation);
+        if (row == null) return null;
+        var current = Proofs.Where(x => x.Email == recipient && x.Kind == kind && x.ProtectedCode == row.ProtectedCode);
+        var now = clock.GetUtcNow();
+        if (await current.Where(x => x.ExpiresAt > now && x.Failures >= 0 && x.Failures < limit)
+                .ExecuteUpdateAsync(set => set.SetProperty(x => x.Failures, x => x.Failures + 1), cancellation) != 1)
+            return null;
+        var ticket = new EmailTicket(recipient, kind, row.ProtectedCode, row.OwnerId, row.CredentialVersion,
+            row.IssuedAt, row.ExpiresAt);
+        if (!await verify(ticket)) return null;
+        now = clock.GetUtcNow();
+        return await current.Where(x => x.ExpiresAt > now).ExecuteDeleteAsync(cancellation) == 1 ? ticket : null;
     }
 
     public Task CancelAsync(EmailTicket ticket, CancellationToken cancellation) =>

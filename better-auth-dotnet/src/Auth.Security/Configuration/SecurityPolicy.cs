@@ -7,7 +7,7 @@ public sealed record SecurityPolicy
     public int RequestLimit { get; init; } = 300;
     /// <summary>Per-route limit for sensitive operations from one client address.</summary>
     public int SensitiveRequestLimit { get; init; } = 30;
-    /// <summary>Password reset and mailbox verification requests per destination and route.</summary>
+    /// <summary>Password reset and code delivery requests per destination and route.</summary>
     public int DeliveryLimit { get; init; } = 3;
     /// <summary>Period for request and delivery limits.</summary>
     public TimeSpan RequestWindow { get; init; } = TimeSpan.FromMinutes(1);

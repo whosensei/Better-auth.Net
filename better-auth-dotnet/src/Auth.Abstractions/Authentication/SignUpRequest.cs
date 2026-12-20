@@ -1,7 +1,7 @@
 namespace Auth.Abstractions;
 
 /// <summary>Registration credentials.</summary>
-public sealed record SignUpRequest(string? Email, string? Password, string? Name)
+public sealed record SignUpRequest(string? Email, string? Password, string? Name, string? PhoneNumber = null)
 {
     /// <inheritdoc/>
     public override string ToString() => nameof(SignUpRequest);

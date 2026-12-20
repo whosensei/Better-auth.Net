@@ -12,6 +12,12 @@ internal sealed class CredentialService(AuthDb db, AuditSubject audit, IPassword
         bool changingPassword = false)
     {
         var user = await db.Users.SingleOrDefaultAsync(u => u.Email == email, cancellation);
+        return await VerifyUserAsync(user, email, password, cancellation, changingPassword);
+    }
+
+    internal async Task<PasswordCheck> VerifyUserAsync(User? user, string email, string password,
+        CancellationToken cancellation, bool changingPassword = false)
+    {
         audit.UserId = user?.Id;
         var account = user?.Email ?? email;
         if (await protection.ReservePasswordAsync(account, cancellation) is { } limit)

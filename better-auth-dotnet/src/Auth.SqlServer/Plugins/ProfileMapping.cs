@@ -10,7 +10,7 @@ internal static class ProfileMapping
             user.DeviceTrustVersion, user.SuspendedUntil);
 
     internal static UserResponse Profile(User user) =>
-        new(user.Id, user.Email, user.Name, user.EmailVerified, user.TwoFactorEnabled, user.IsExternal, user.ExternalType, user.Image);
+        new(user.Id, user.Email, user.Name, user.EmailVerified, user.TwoFactorEnabled, user.IsExternal, user.ExternalType, user.Image, user.PhoneNumber);
 
     internal static SessionResponse Session(Session session, Guid currentId) =>
         new(session.Id, session.UserId, session.Id == currentId, session.UserAgent,

@@ -38,7 +38,7 @@ internal sealed class SessionHandler(IOptionsMonitor<AuthenticationSchemeOptions
             return AuthenticateResult.Fail("Invalid or expired session.");
 
         return Ticket(ProfileMapping.Profile(session.User), ProfileMapping.Session(session, session.Id), session.TenantId,
-            session.TwoFactorVerified ? "mfa" : session.SocialProvider == null ? "pwd" : "federated",
+            sessions.AuthenticationMethod(session),
             session.User.PasswordHash.Length > 0);
     }
 

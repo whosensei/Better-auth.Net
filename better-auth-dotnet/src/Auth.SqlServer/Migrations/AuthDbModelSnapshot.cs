@@ -1193,6 +1193,10 @@ namespace Auth.SqlServer.Migrations
 
                     b.Navigation("User");
                 });
+                    b.Property<string>("PhoneNumber")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
 
             modelBuilder.Entity("Auth.SqlServer.SocialAccount", b =>
                 {
@@ -1210,6 +1214,10 @@ namespace Auth.SqlServer.Migrations
                     b.HasOne("Auth.SqlServer.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
+                    b.HasIndex("TenantId", "PhoneNumber")
+                        .IsUnique()
+                        .HasFilter("[PhoneNumber] IS NOT NULL");
+
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

@@ -4,6 +4,14 @@
 
 The tracker covers 536 files ending in .test.ts or .spec.ts and 12 additional shared suites and helpers. Initial dispositions come from paths. The rows measure inventory, not completed case review. For each source, enumerate individual behaviors including parameterized cases, record target test names and intentional deviations, then attach a passing CI result or an exclusion reason. Review shared suites once and track applicable SQL Server variants. A passing upstream test alone cannot demonstrate tenant isolation.
 
+## Phone authentication
+
+On 20 December 2026, `sh tests/keycloak.sh --release` passed all 285 tests with zero skips (89 unit, 176 integration, 6 plugin and 14 architecture). This included live Keycloak, fresh disposable SQL Server databases, a legacy user upgrade and [23 phone cases](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/PhoneNumberTests.cs). The phone suite uses its own fixture and restores time after expiry checks. All 13 production assemblies cleared the coverage gate. Auth.Passwordless reached 96.13%, Auth.AspNetCore 95.84% and Auth.SqlServer 97.41%. Package checks and the isolated consumer passed.
+
+EF 10 reported no pending model changes. The upgrade script from ManagedScimConnections adds the nullable field and filtered tenant index. The demo API and production Next.js build passed. Desktop and mobile Chrome passed all 10 cases from auth, credentials, passwordless and phone specs against a disposable server. The local inbox and a test provider supplied codes. No carrier delivery was tested. Mintlify validation and broken-link checks passed on Node 22.
+
+The unmodified upstream phone suite passed all 105 Vitest cases using a temporary config resolving workspace packages to their dev-source exports. See the [case review](phone-parity.md) for scope and differences.
+
 ## Preview 13 verification
 
 On 13 December 2026, the Keycloak release run passed 242 .NET tests with no skips. The run included 89 unit, 6 portable plugin, 14 architecture and 133 SQL integration tests. All 13 production assemblies exceeded 90% line coverage. Auth.AspNetCore was lowest at 94.59%. Auth.ApiKeys reached 97.87%, Auth.Enterprise 96.71%, Auth.Scim 98.33% and Auth.SqlServer 96.80%. The package consumer restored and verified the local preview 13 artifacts. EF Core reported no pending model changes after EnterpriseLifecycle. The isolated demo passed 46 Playwright tests across desktop and mobile.

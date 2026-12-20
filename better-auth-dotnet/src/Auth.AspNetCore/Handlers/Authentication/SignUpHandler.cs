@@ -19,6 +19,7 @@ internal sealed class SignUpHandler(
 {
     internal async Task<AuthResult<SignInOutcome>> HandleAsync(SignUpRequest input, OperationContext client)
     {
+        if (!string.IsNullOrEmpty(input.PhoneNumber)) return new(400, null, "PHONE_NUMBER_REQUIRES_VERIFICATION");
         var tenant = db.Current!;
         if (!tenant.AllowPassword || !tenant.AllowRegistration)
             return new(403, null);

@@ -19,6 +19,7 @@ internal static class AuthServiceRegistration
         services.AddScoped<IPluginRunner, PluginRunner>();
         services.AddScoped<IProvisioningPipeline, ProvisioningPipeline>();
         services.AddScoped<IEmailProofStore, EmailProofStore>();
+        services.AddScoped<IPhoneAccounts, PhoneAccounts>();
         services.AddScoped<IPrimaryAccounts, PrimaryAccounts>();
         services.AddScoped<IApiKeyStore, ApiKeyStore>();
         services.AddScoped<IProviderStore, ProviderStore>();

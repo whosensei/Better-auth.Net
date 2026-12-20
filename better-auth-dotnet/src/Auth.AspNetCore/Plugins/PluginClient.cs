@@ -11,7 +11,7 @@ internal sealed class PluginClient(OperationContext client, SessionReader reader
 
     public async Task<PluginSession?> CurrentAsync() =>
         await reader.CurrentAsync(client) is { } session
-            ? new(session.Id, ProfileMapping.Snapshot(session.User), session.SocialProvider) : null;
+            ? new(session.Id, ProfileMapping.Snapshot(session.User), session.SocialProvider, session.CreatedAt) : null;
 
     public Task<bool> IsActiveAsync(PluginSession session) =>
         reader.Active().AnyAsync(s => s.Id == session.Id && s.UserId == session.User.Id, client.Cancellation);

@@ -16,6 +16,7 @@ public partial class PortablePluginTests
     {
         var services = Services(new Tenant());
         services.AddPasswordless();
+        services.AddPhoneNumber(_ => { });
         services.AddApiKeys();
         services.AddScim(_ => { });
         services.AddEnterprise(o => o.ForTenant = (_, _) =>
@@ -39,7 +40,9 @@ public partial class PortablePluginTests
             .ListAsync(cancellation: source.Token));
         await Should.ThrowAsync<OperationCanceledException>(() => get.GetRequiredService<IScimService>()
             .ExecuteAsync(new("secret", "Groups", "GET"), source.Token));
-        get.GetServices<ISignInPolicy>().Count().ShouldBe(2);
+        await Should.ThrowAsync<OperationCanceledException>(() => get.GetRequiredService<IPhoneNumberService>()
+            .SendOtpAsync(new("+12025550100"), source.Token));
+        get.GetServices<ISignInPolicy>().Count().ShouldBe(3);
     }
 
     [Fact]
@@ -47,6 +50,10 @@ public partial class PortablePluginTests
     {
         const string secret = "never-print";
         object[] inputs = [new ScimRequest(secret, "Users", "GET"), new EnterpriseCallback("id", secret, secret),
+            new PhoneVerification("+12025550100", secret, CurrentPassword: secret),
+            new PhoneReset("+12025550100", secret, secret), new PhoneRemoval(secret),
+            new PhoneSignIn("+12025550100", secret),
+            new PhoneMessage(Guid.NewGuid(), "one", "+12025550100", secret, false, DateTimeOffset.UtcNow),
             new EmailRedemption("user@example.test", secret, NewPassword: secret),
             new EmailChallengeRequest("user@example.test", CurrentPassword: secret),
             new OidcEndpoints(new("https://id.test/token"), new("https://id.test/keys"), secret)];

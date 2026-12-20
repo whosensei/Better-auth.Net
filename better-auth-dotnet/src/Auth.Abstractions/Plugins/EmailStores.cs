@@ -15,6 +15,9 @@ public interface IEmailProofStore
     Task<bool> IssueAsync(EmailTicket ticket, TimeSpan cooldown, CancellationToken cancellation);
     /// <summary>Compare under lock and consume on success or exhaustion.</summary>
     Task<EmailTicket?> RedeemAsync(string email, string kind, Func<EmailTicket,bool> matches, int limit, CancellationToken cancellation);
+    /// <summary>Reserve a provider guess, then consume only the unchanged proof after external verification.</summary>
+    Task<EmailTicket?> RedeemExternalAsync(string recipient, string kind, Func<EmailTicket, Task<bool>> verify,
+        int limit, CancellationToken cancellation);
     /// <summary>Revoke a failed delivery without affecting a later replacement.</summary>
     Task CancelAsync(EmailTicket ticket, CancellationToken cancellation);
 }

@@ -8,7 +8,7 @@ public sealed record EmailChallengeRequest(string Email, string Type = "sign-in"
 }
 
 /// <summary>Submit a one-time proof. Name applies only to new accounts.</summary>
-public sealed record EmailRedemption(string Email, string Code, string? Name = null, string? NewPassword = null)
+public sealed record EmailRedemption(string Email, string Code, string? Name = null, string? NewPassword = null, string? PhoneNumber = null)
 {
     /// <inheritdoc/>
     public override string ToString() => nameof(EmailRedemption);

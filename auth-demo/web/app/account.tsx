@@ -2,6 +2,7 @@
 
 import { securityMessage } from "../lib/security-message";
 import AcceptInvitation from "./invitations/accept-invitation";
+import PhoneForm from "./credentials/phone-form";
 import Profile from "./profile";
 import SocialButtons from "./social/social-buttons";
 import TwoFactor, { type Challenge } from "./two-factor/two-factor";
@@ -11,12 +12,14 @@ import WorkspaceAccess, { type Access } from "./workspace-access";
 import { useState, type FormEvent } from "react";
 import { ArrowRight, Eye, EyeOff, LogOut, ShieldCheck } from "lucide-react";
 
-type User = { image?: string; externalType?: string; hasPassword: boolean; name: string; email: string; emailVerified: boolean; twoFactorEnabled: boolean; tenantId: string; access: Access };
+type User = { phoneNumber?: string; image?: string; externalType?: string; hasPassword: boolean; name: string; email: string; emailVerified: boolean; twoFactorEnabled: boolean; tenantId: string; access: Access };
 
 type Options = { slug: string; allowPassword: boolean; allowRegistration: boolean; allowInvitations: boolean };
 
 export default function Account({ user, options }: { user: User | null; options: Options }) {
   const workspace = options.slug === "studio" ? "Studio" : options.slug;
+  const [phone, setPhone] = useState(false);
+  const [removePhone, setRemovePhone] = useState(false);
   const [invited, setInvited] = useState(false);
   const [verificationEmail, setVerificationEmail] = useState("");
   const [profile, setProfile] = useState(false);
@@ -76,6 +79,9 @@ export default function Account({ user, options }: { user: User | null; options:
   if (factor) return <TwoFactor initial={factor} enabled={!!user?.twoFactorEnabled}
     hasPassword={options.allowPassword && user?.hasPassword} emailVerified={!!user?.emailVerified} cancel={() => setFactor(null)} />;
 
+  if (phone || removePhone) return <PhoneForm link={!!user} remove={removePhone} password={options.allowPassword && (!user || user.hasPassword)}
+    challenge={setFactor} cancel={() => { setPhone(false); setRemovePhone(false); }} />;
+
   if (invited) return <AcceptInvitation workspace={workspace} allowPassword={options.allowPassword}
     challenge={setFactor} cancel={() => setInvited(false)} />;
 
@@ -86,17 +92,25 @@ export default function Account({ user, options }: { user: User | null; options:
   if (user && showDevices) return <Devices onBack={() => setShowDevices(false)} />;
   if (action) return <CredentialForm action={action} email={user?.email ?? verificationEmail} cancel={() => setAction(null)} />;
 
+  const temporaryEmail = user?.phoneNumber && user.email.endsWith("@phone.invalid");
   if (user) return <form onSubmit={submit}>
     {user.image ? <img src={user.image} width="48" height="48" alt="" referrerPolicy="no-referrer" className="avatar" />
       : <ShieldCheck size={36} color="#166848" />}
     <h1>Welcome, {user.name}</h1>
     <p>You’re signed in to {workspace}.</p>
     {user.externalType && <p>External user · {user.externalType}</p>}
-    <dl><dt>Email address</dt><dd>{user.email}</dd>
+    <dl>
+      {user.phoneNumber && <><dt>Verified phone</dt><dd>{user.phoneNumber}</dd></>}
+      {!temporaryEmail && <><dt>Email address</dt><dd>{user.email}</dd></>}
       <dt>Tenant ID</dt><dd>{user.tenantId}</dd></dl>
     <div className="security">
+      <button type="button" onClick={() => setPhone(true)}>Change phone number</button>
       <button type="button" onClick={() => setProfile(true)}>Edit profile</button>
-      {user.emailVerified ? <span>Email verified</span> :
+      {user.emailVerified && user.phoneNumber &&
+        <button type="button" onClick={() => setRemovePhone(true)}>Remove phone number</button>}
+      {temporaryEmail ? <span>{user.hasPassword ? "Use Change email to add an email address."
+        : "To add an email, sign out and set a password using phone recovery."}</span>
+        : user.emailVerified ? <span>Email verified</span> :
         <button type="button" onClick={() => setAction("verify")}>Verify email</button>}
       {user.hasPassword && options.allowPassword && <>
         <button type="button" onClick={() => setAction("email")}>Change email</button>
@@ -132,6 +146,7 @@ export default function Account({ user, options }: { user: User | null; options:
     <div role="alert">{error}</div>
     <button disabled={busy} className="primary">{busy ? "Please wait…" : register ? "Create account" : "Sign in"} <ArrowRight size={18} /></button>
     </>}
+    {!register && <footer><button type="button" onClick={() => setPhone(true)}>Continue with phone</button></footer>}
     {!register && <SocialButtons />}
     {options.allowPassword && options.allowRegistration && <footer>{register ? "Already have an account?" : "New to Studio?"} <button type="button" disabled={busy}
       onClick={() => { setRegister(!register); setError(""); setVisible(false); }}>

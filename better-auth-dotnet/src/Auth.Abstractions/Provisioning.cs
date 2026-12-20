@@ -22,14 +22,17 @@ public enum ProvisioningSource
     /// <summary>Enterprise SAML.</summary>
     Saml,
     /// <summary>SCIM User creation.</summary>
-    Scim
+    Scim,
+    /// <summary>Verified phone registration.</summary>
+    PhoneNumber
 }
 
-/// <summary>Tenant-scoped input. Subject is the verified SSO identifier or SCIM externalId.
+/// <summary>Tenant-scoped input. Subject is the verified phone number, SSO identifier or SCIM externalId.
 /// Profile fields are input data, never authorization grants.</summary>
 public sealed record ProvisioningRequest(Guid TenantId, ProvisioningSource Source, string Email, string Name,
     string? ProviderId = null, string? Subject = null, string? Issuer = null, string? Directory = null,
-    DirectoryProfile? Profile = null, Guid? BoundUserId = null, bool Active = true)
+    DirectoryProfile? Profile = null, Guid? BoundUserId = null, bool Active = true,
+    IReadOnlyDictionary<string,string>? Attributes = null)
 {
     /// <inheritdoc/>
     public override string ToString() => $"{Source} provisioning for tenant {TenantId}";

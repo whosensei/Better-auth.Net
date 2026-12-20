@@ -9,6 +9,7 @@ internal sealed class User : ITenantRow
     public string? SuspensionReason { get; set; }
     public bool TwoFactorEnabled { get; set; }
     public Guid DeviceTrustVersion { get; set; }
+    public string? PhoneNumber { get; set; }
     public bool EmailVerified { get; set; }
     public Guid CredentialVersion { get; set; }
     public string? Image { get; set; }

@@ -1,5 +1,7 @@
 # Auth .NET preview
 
+For [phone authentication](docs/modules.md#phone-authentication), register `AddPhoneNumber` from Auth.Passwordless with an SMS sender. Use `IPhoneNumberService` for OTP verification, phone and password sign-in, recovery and number changes.
+
 Embed tenant-scoped authentication in a .NET 10 application backed by SQL Server. The host selects the plugins, exposes routes and enforces access to its business data.
 
 - [Install in another ASP.NET Core host](docs/host-integration.md) covers source and NuGet references, setup and a sign-in test.

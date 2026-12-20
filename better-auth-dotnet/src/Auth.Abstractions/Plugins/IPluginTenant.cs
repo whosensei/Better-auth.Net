@@ -28,6 +28,8 @@ public interface ISignInPolicy
     IEnumerable<string> ConfiguredNames { get; }
     /// <summary>Whether this provider requires local MFA.</summary>
     bool RequiresMfa(string configurationHash);
+    /// <summary>Authentication method for an enabled configuration without an additional factor.</summary>
+    string AuthenticationMethod(string configurationHash) => "federated";
     /// <summary>Currently enabled configuration fingerprints.</summary>
     IEnumerable<string> EnabledHashes { get; }
 }

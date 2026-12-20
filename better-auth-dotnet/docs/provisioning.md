@@ -68,3 +68,9 @@ In this example the lookup runs during resolution because the host needs the HR 
 - **Portable hosts** using their own plugin runner must supply `IProvisioningPipeline` and transaction-aware stores. The ASP.NET Core integration registers the SQL pipeline. A custom directory store must implement `AdoptAsync` to support existing-user selection. Its default response is 403.
 
 See the [SQL-backed HTTP tests](../tests/Auth.IntegrationTests/Modules/ProvisioningTests.cs) and [live Keycloak tests](../tests/Auth.IntegrationTests/Modules/KeycloakInterop.cs).
+
+## Phone authentication
+
+A phone registration uses `ProvisioningSource.PhoneNumber` and supplies the verified international number in `Subject`. The temporary email stays unverified. Returning null from `BeforeCreateAsync` rejects registration before a user or session is saved.
+
+The tenant policy's `RegistrationFields` collection selects which keys are accepted in the verification request's `additionalFields` object. A new account's `Attributes` contains only those supplied values. Check the source and validate the data before using it. A phone proof establishes control of the number only. Never grant roles based on caller-supplied profile values.

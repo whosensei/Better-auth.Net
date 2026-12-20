@@ -1,5 +1,7 @@
 # Auth .NET in-process services
 
+For [phone authentication](modules.md#phone-authentication), register `AddPhoneNumber` from Auth.Passwordless with an SMS sender. Use `IPhoneNumberService` for OTP verification, phone and password sign-in, recovery and number changes.
+
 Reference Auth.AspNetCore for dependency injection and SQL Server, plus the plugin packages you use. Auth.Abstractions contains the public contracts and has no dependency on ASP.NET Core or EF Core. The bundled host uses .NET 10 and the ASP.NET Core shared framework. Apply SQL Server migrations through EnterpriseLifecycle. [Preview 13 modules](modules.md) explains the four additional plugins and their host contracts.
 
 ## Registration

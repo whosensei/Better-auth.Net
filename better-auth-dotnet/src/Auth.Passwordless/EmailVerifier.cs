@@ -22,6 +22,7 @@ internal sealed class EmailVerifier(IProvisioningPipeline provisioning, EmailPol
 
     internal async Task<AuthResult<SignInOutcome>> SignInAsync(EmailRedemption input, bool link, IPluginClient client)
     {
+        if (!string.IsNullOrEmpty(input.PhoneNumber)) return new(400, null, "PHONE_NUMBER_REQUIRES_VERIFICATION");
         if (input.Name?.Length > 200) return new(400, null);
         var ct = client.Cancellation;
         var kind = link ? "magic-link" : "sign-in";

@@ -17,12 +17,19 @@ const string database = "StudioSocialTests";
 #else
 const string database = "StudioDemo";
 #endif
-var connection = $"Server=127.0.0.1,15439;Database={database};User Id=sa;Password={password};TrustServerCertificate=True";
+var sqlPort = builder.Configuration.GetValue("DemoSqlPort", 15439);
+var connection = $"Server=127.0.0.1,{sqlPort};Database={database};User Id=sa;Password={password};TrustServerCertificate=True";
 builder.Services.AddAuth(connection, "example.test");
 builder.Services.Configure<AccountOptions>(options => options.AllowDeletion = (_, _) => true);
 builder.Services.AddStudioSocialLogin(builder.Configuration);
 builder.Services.AddCredentialEmails<LocalTestInbox>();
 builder.Services.AddPasswordless(options => options.ForTenant = (_, _) => new(MagicLinks: false));
+var phoneInbox = new LocalTestInbox(builder.Environment);
+builder.Services.AddPhoneNumber(options =>
+{
+    options.ForTenant = (_, _) => new(SignUpOnVerification: true);
+    options.SendOtp = phoneInbox.SendPhoneAsync;
+});
 builder.Services.AddApiKeys();
 builder.Services.AddTwoFactor(options =>
 {
@@ -89,6 +96,8 @@ app.MapGet("/api/me", async (ClaimsPrincipal principal, ISessionService sessions
     return Results.Ok(new
     {
         current.User.Image,
+        current.User.PhoneNumber,
+        authenticationMethod = principal.FindFirstValue("amr"),
         sessionExpiresAt = current.Session.ExpiresAt,
         name = principal.Identity!.Name,
         email = principal.FindFirstValue(ClaimTypes.Email),

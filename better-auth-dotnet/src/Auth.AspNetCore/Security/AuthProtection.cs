@@ -31,7 +31,8 @@ internal sealed class AuthProtection(IEnumerable<ISecurityGuard> guards)
     internal Task<AuthFailure?> LimitAsync(OperationContext client, string? recipient, AuthOperation? operation = null) =>
         CheckAsync(guard?.LimitAsync(new SecurityRequest(client.Address, operation?.Route ?? client.Route,
             operation?.Write ?? client.Write, operation is { Audience: not Audience.Tenant },
-            AccountEmail.Normalize(recipient)), client.Cancellation));
+            operation?.Route.StartsWith("/phone-number/", StringComparison.Ordinal) == true
+                ? recipient : AccountEmail.Normalize(recipient)), client.Cancellation));
 
     private static async Task<AuthFailure?> CheckAsync(Task<SecurityDenial?>? check) =>
         check != null && await check is { } denial ? new(denial.Status, denial.Code, denial.RetryAfter) : null;

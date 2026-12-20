@@ -87,3 +87,7 @@ The demo migrates its development database on startup. The social test server us
 ### User administration
 
 At [the platform dashboard](http://admin.localhost:3210), open a workspace and choose **Users**. Search or filter the directory and choose **Manage user** to edit a profile, reset a password, set a timed suspension, revoke an individual session, delete the account or impersonate it. During impersonation, use **Open reports** and **Open billing** to check the user's actual permissions. **Stop impersonation** ends delegated access. The ordinary workspace tab keeps its own login.
+
+## Phone authentication
+
+Choose **Continue with phone** to register or sign in with a code, or use a password and phone recovery. **Change phone number** links a number to the signed-in account and signs out existing sessions. The demo writes PhoneOtp and PhoneReset messages to the private local test inbox. No SMS is sent. Run `pnpm test tests/phone.spec.ts` from web to exercise registration, recovery and sign-in. The default local SQL port is 15439. Set `DemoSqlPort` to test with a disposable server on a different loopback port.

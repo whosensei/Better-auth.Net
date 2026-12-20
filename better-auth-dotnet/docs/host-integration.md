@@ -1,5 +1,7 @@
 # Embed Auth in another ASP.NET Core host
 
+For [phone authentication](modules.md#phone-authentication), register `AddPhoneNumber` from Auth.Passwordless with an SMS sender. Use `IPhoneNumberService` for OTP verification, phone and password sign-in, recovery and number changes.
+
 This walkthrough uses a .NET 10 web app, SQL Server, tenant cookie sessions and the optional Auth.Security plugin. The [sample server](../samples/Auth.Server/Program.cs) handles first-time administration. Your app serves tenant routes and a protected `GET /account`. Both use the same development database and parent domain.
 
 For a backend that owns its own controllers or runs without HTTP routes, see [in-process services](using-services.md) and the [console consumer](../samples/Auth.Consumer/Program.cs).

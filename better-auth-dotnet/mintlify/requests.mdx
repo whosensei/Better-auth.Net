@@ -5,6 +5,8 @@ description: "Inspect constructor arguments, optional fields and query models by
 
 Match the input name in the [route index](/routes) to its C# declaration. For JSON use `currentPassword` for `CurrentPassword`, for example. A nullable parameter allows the server to receive a missing value and validate it. Individual operations may still require that field. See [policy defaults](/settings) for nested policy objects.
 
+Email sign-up and email OTP sign-in reject a nonempty `phoneNumber`. Use [phone verification](/passwordless#phone-authentication) to associate a number.
+
 ## AcceptInvitationRequest
 
 ```csharp
@@ -90,7 +92,8 @@ EmailChallengeRequest(string Email, string Type = "sign-in", string? CurrentPass
 ## EmailRedemption
 
 ```csharp
-EmailRedemption(string Email, string Code, string? Name = null, string? NewPassword = null)
+EmailRedemption(string Email, string Code, string? Name = null, string? NewPassword = null,
+    string? PhoneNumber = null)
 ```
 
 ## EmailRequest
@@ -178,7 +181,7 @@ SignInRequest(string? Email, string? Password)
 ## SignUpRequest
 
 ```csharp
-SignUpRequest(string? Email, string? Password, string? Name)
+SignUpRequest(string? Email, string? Password, string? Name, string? PhoneNumber = null)
 ```
 
 ## SocialCallback
@@ -238,3 +241,28 @@ UserQuery(int Offset = 0, int Limit = 100, string? Search = null, string? Email 
 VerifyChallengeRequest(string? Challenge, string? Code, bool TrustDevice = false,
     string? Method = null, bool DisableSession = false)
 ```
+
+## Managed SCIM requests
+
+See [administration and expiry](/scim#managed-scim-connections) for scopes and rotation behavior.
+
+```csharp
+ScimGrant(string[] Scopes, DateTimeOffset Expires)
+ScimConnectionCreate(Guid RequestId, string Name, string Domain, ScimGrant Grant)
+ScimConnectionUpdate(string Name)
+ScimRotation(ScimGrant Grant, Guid? Replace = null)
+```
+
+## Phone credentials
+
+```csharp
+PhoneRequest(string PhoneNumber)
+PhoneVerification(string PhoneNumber, string Code, bool UpdatePhoneNumber = false,
+    bool DisableSession = false, string? Name = null, string? CurrentPassword = null,
+    IReadOnlyDictionary<string, string>? AdditionalFields = null)
+PhoneSignIn(string PhoneNumber, string Password)
+PhoneReset(string PhoneNumber, string Otp, string NewPassword)
+PhoneRemoval(string? CurrentPassword = null)
+```
+
+The server-only `ConsumeOtpAsync` takes a number and code directly. See [phone authentication](/passwordless#phone-authentication) for the owner checks on updates and removal.

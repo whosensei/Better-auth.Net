@@ -7,6 +7,8 @@ const routes = new Set([
   "two-factor/verify-totp", "two-factor/verify-otp", "two-factor/verify-backup-code",
   "two-factor/send-otp", "two-factor/enable", "two-factor/disable", "two-factor/forget-devices",
   "refresh-session", "revoke-session", "revoke-other-sessions", "revoke-sessions",
+  "phone-number/send-otp", "phone-number/verify", "sign-in/phone-number", "phone-number/remove",
+  "phone-number/request-password-reset", "phone-number/reset-password",
   "sign-in/email-otp", "email-otp/send-verification-otp", "api-key/create", "api-key/update", "api-key/delete",
   "sign-up/email", "sign-in/email", "sign-out",
   "request-password-reset", "reset-password", "change-password",
