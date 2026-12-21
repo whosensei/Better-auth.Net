@@ -26,6 +26,7 @@ internal static class ServiceRoutes
             service.ChangePasswordAsync(input, http.RequestAborted).ToHttp(http));
         group.MapGet("/get-session", (ISessionService service, HttpContext http) =>
             service.GetSessionAsync(http.RequestAborted).ToHttp(http));
+        var available = services.GetRequiredService<IServiceProviderIsService>();
         group.MapGet("/list-sessions", (ISessionService service, HttpContext http) =>
             service.ListSessionsAsync(http.RequestAborted).ToHttp(http));
         group.MapPost("/refresh-session", (ISessionService service, HttpContext http) =>
@@ -38,7 +39,13 @@ internal static class ServiceRoutes
             service.RevokeAllSessionsAsync(http.RequestAborted).ToHttp(http));
         group.MapPost("/invitations/accept", (IInvitationService service, HttpContext http, AcceptInvitationRequest request) =>
             service.AcceptInvitationAsync(request, http.RequestAborted).ToHttp(http));
-        var available = services.GetRequiredService<IServiceProviderIsService>();
+        if (available.IsService(typeof(IUsernameService)))
+        {
+            group.MapPost("/sign-in/username", (IUsernameService service, HttpContext http, UsernameSignInRequest input) =>
+                service.SignInAsync(input, http.RequestAborted).ToHttp(http));
+            group.MapPost("/is-username-available", (IUsernameService service, HttpContext http, UsernameRequest input) =>
+                service.IsUsernameAvailableAsync(input, http.RequestAborted).ToHttp(http));
+        }
         if (available.IsService(typeof(IAccessTokenCodec)))
         {
             group.MapPost(ApplicationTokenService.ExchangeRoute, (IApplicationTokenService service, HttpContext http) =>

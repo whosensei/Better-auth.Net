@@ -17,7 +17,7 @@ AcceptInvitationRequest(string? Token, string? Name, string? Password)
 
 ```csharp
 AdminUserUpdate(string? Name = null, string? Email = null, bool? EmailVerified = null,
-    string? Image = null, bool RemoveImage = false)
+    string? Image = null, bool RemoveImage = false, string? Username = null, string? DisplayUsername = null)
 ```
 
 ## ApiKeyCreate
@@ -68,7 +68,7 @@ CreateTenantRequest(string? Slug, bool AllowRegistration = false, string? Regist
 
 ```csharp
 CreateTenantUserRequest(string? Email, string? Password, string? Name,
-    bool IsExternal = false, string? ExternalType = null)
+    bool IsExternal = false, string? ExternalType = null, string? Username = null, string? DisplayUsername = null)
 ```
 
 ## DeleteAccountRequest
@@ -185,7 +185,8 @@ SignInRequest(string? Email, string? Password)
 ## SignUpRequest
 
 ```csharp
-SignUpRequest(string? Email, string? Password, string? Name, string? PhoneNumber = null)
+SignUpRequest(string? Email, string? Password, string? Name, string? PhoneNumber = null,
+    string? Username = null, string? DisplayUsername = null)
 ```
 
 ## SocialCallback
@@ -225,10 +226,22 @@ UnlinkRequest(Guid AccountId, string? CurrentPassword = null)
 
 ## UpdateProfileRequest
 
-Send `name`, `image` or both. Use an HTTPS image URL. Omit an unchanged field or send an explicit null to clear the image. The server tracks whether the image was present.
+Send any combination of `name`, `image`, `username` and `displayUsername`. Use an HTTPS image URL. Omit an unchanged field or send an explicit null to clear the image. The server tracks whether the image was present.
 
 ```json
 {"name":"Alex Chen","image":null}
+```
+
+## UsernameRequest
+
+```csharp
+UsernameRequest(string? Username)
+```
+
+## UsernameSignInRequest
+
+```csharp
+UsernameSignInRequest(string? Username, string? Password, bool RememberMe = true, string? CallbackURL = null)
 ```
 
 ## UserQuery

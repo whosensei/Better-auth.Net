@@ -53,7 +53,7 @@ The [administration guide](../better-auth-dotnet/docs/tenant-administration.md#u
 
 ### Preview 6 development API decision
 
-Use IApplicationTokenService for local JWT exchange and rotation and IProviderTokenService for delegated provider access. The application endpoints are POST /api/auth/application-tokens/exchange and POST /api/auth/application-tokens/refresh. The [route tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Sessions/ApplicationTokenTests.cs) check that ambiguous paths are unmapped and that rotation rejects replay.
+Use IApplicationTokenService for local JWT exchange and rotation and IProviderTokenService for delegated provider access. The application endpoints are POST /api/auth/application-tokens/exchange and POST /api/auth/application-tokens/refresh. The [route tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Sessions/ApplicationTokenTests.cs) check that the ambiguous POST paths are unmapped and that rotation rejects replay.
 
 ### Preview 5 change evidence
 
@@ -137,14 +137,22 @@ Use IApplicationTokenService for local JWT exchange and rotation and IProviderTo
 | verifyBackupCode | Present | verify-backup-code via VerifyAsync including sessionless sign-in proof | D · Verify cases |
 | generateBackupCodes | Present | GenerateBackupCodesAsync replaces the set atomically | D · Verify cases |
 | viewBackupCodes | Different | ITwoFactorServerService.ViewBackupCodesAsync requires the confirmed current owner | D · Verify cases |
-| listDeviceSessions | Missing | Multiple signed-in accounts on one device differ from sessions for one user | C · Open |
-| setActiveSession | Missing | No same-device account switching | C · Open |
-| revokeDeviceSession | Missing | No same-device account removal | C · Open |
-| getJwks | Missing | Local HS256 uses a shared secret. Public verification requires a different key design | F · Open |
-| getToken | Different | Local POST exchange for session-bound JWT and refresh credentials | F · Open |
-| signJWT | Partial | Internal session token issuance only | F · Open |
-| verifyJWT | Partial | Internal token validation. No equivalent general server-only operation | F · Open |
 
 ## Review procedure
 
 Compare registry names, including server-only functions, before signing off each capability. Link a positive test, denial test, tenant isolation test and intentional deviations for each applicable behaviour in the test inventory. Track unimplemented variants on the [roadmap](port-design.md). Respect existing scope exclusions.
+
+## Username
+
+Reviewed [upstream implementation](../better-auth-main/packages/better-auth/src/plugins/username/index.ts), [plugin cases](../better-auth-main/packages/better-auth/src/plugins/username/username.test.ts) and [admin cases](../better-auth-main/packages/better-auth/src/plugins/admin/admin-username.test.ts). See [host configuration](../better-auth-dotnet/docs/host-integration.md#username-sign-in) and [SQL integration cases](../better-auth-dotnet/tests/Auth.IntegrationTests/UsernameTests.cs).
+
+| Behavior | .NET evidence |
+|---|---|
+| Canonical and display fields, availability, normalized duplicates, session ownership and rename | TenantIsolationRenameAndSessionOwnership, ConcurrentClaimsHaveOneWinner, [browser flow](../auth-demo/web/tests/username.spec.ts) |
+| Validation errors, inference, disabled display storage, custom length, pre/post normalization and case-sensitive mode | ValidationIsShared, CustomValidationAndDisplayOnlyRegistration, CustomLengthsAndInferredDisplayName |
+| Immutability including first assignment, normalized empty strings and bearer callers | NativeClientCanAssignOnceAndAuthenticate, ApplicationBearerCannotBypassImmutableName, TenantIsolationRenameAndSessionOwnership |
+| Admin create and edit, same owner, duplicates, invalid names and partial updates | AdminNamesAndDuplicateProfileChangesAreTenantScoped, [admin browser flow](../auth-demo/web/tests/administration.spec.ts) |
+| Password limits and verification order, encoded callbacks, shared lockouts and MFA completion | VerificationAndPolicyAreCheckedAfterPassword, EmailAndUsernameShareOnePasswordBudget, MfaDelaysCallbackAndHonorsSessionCookieChoice |
+| Provider profile mapping | [UsernameMappingOnlyAppliesToNewSocialProfiles](../better-auth-dotnet/tests/Auth.IntegrationTests/Social/SocialTests.cs) |
+
+The tenant host scopes every lookup and unique key. Platform administrators have separate email credentials. The canonical credential is the local user's password hash. Optional username login uses the existing session cookie and application bearer scheme. Raw session tokens stay out of JSON. Only local callback paths are accepted and redirect metadata is deferred until MFA completes. Host-managed email confirmation links use an encoded fragment and POST verification. The port uses fixed SQL columns and typed response fields. Disabling display storage skips writes and validation. Usernames are independent of the display name, permissions and directory membership.

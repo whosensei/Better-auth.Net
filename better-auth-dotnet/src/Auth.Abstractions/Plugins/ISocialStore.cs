@@ -59,5 +59,5 @@ public interface ISocialRegistration
     /// <summary>Check account availability and stage an accepted invitation, if supplied.</summary>
     Task<AuthFailure?> CheckAsync(string email, string? invitationHash, CancellationToken cancellation);
     /// <summary>Stage a verified user for atomic creation with a provider link and session or challenge.</summary>
-    PluginUser Register(string email, string name);
+    Task<AuthResult<PluginUser>> RegisterAsync(string email, string name, CancellationToken cancellation);
 }

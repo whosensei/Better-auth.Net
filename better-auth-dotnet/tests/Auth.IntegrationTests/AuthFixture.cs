@@ -98,7 +98,8 @@ public sealed class AuthFixture : IAsyncLifetime
                     o.Certificate = (_, _) => ModuleTests.Certificate;
                 });
                 services.AddHttpClient(EnterpriseExtensions.HttpClientName)
-                    .ConfigurePrimaryHttpMessageHandler(() => new TestProvider(SigningKeys));
+                    .ConfigurePrimaryHttpMessageHandler(() => new TestProvider(SigningKeys,
+                        new Microsoft.IdentityModel.Tokens.X509SecurityKey(ModuleTests.Certificate)));
                 services.AddTwoFactor(options => options.ForTenant = (_, slug) =>
                     slug == "one" && FactorPolicyForOne != null ? FactorPolicyForOne : new TwoFactorPolicy
                 {

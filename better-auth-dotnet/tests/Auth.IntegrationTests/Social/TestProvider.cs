@@ -18,7 +18,7 @@ internal sealed class TestSigningKeys
     internal void Rotate(string id) => Current = new(RSA.Create(2048)) { KeyId = id };
 }
 
-internal sealed class TestProvider(TestSigningKeys? signing = null) : HttpMessageHandler
+internal sealed class TestProvider(TestSigningKeys? signing = null, SecurityKey? assertionKey = null) : HttpMessageHandler
 {
     internal static readonly Guid DirectoryId = Guid.Parse("11111111-2222-3333-4444-555555555555");
     private static readonly TestSigningKeys DefaultKeys = new();
@@ -76,10 +76,11 @@ internal sealed class TestProvider(TestSigningKeys? signing = null) : HttpMessag
         var authenticated = data.TryGetValue("client_secret", out var secret) && secret == "fixture-secret";
         if (data.TryGetValue("client_assertion", out var assertion))
         {
+            if (assertionKey == null) return new HttpResponseMessage(HttpStatusCode.BadRequest);
             var result = await new JsonWebTokenHandler().ValidateTokenAsync(assertion.ToString(), new TokenValidationParameters
             {
                 ValidIssuer = client, ValidAudience = request.RequestUri.AbsoluteUri,
-                IssuerSigningKey = new X509SecurityKey(ModuleTests.Certificate), ValidAlgorithms = ["RS256"],
+                IssuerSigningKey = assertionKey, ValidAlgorithms = ["RS256"],
                 ClockSkew = TimeSpan.FromMinutes(15)
             });
             authenticated = result.IsValid && result.SecurityToken is JsonWebToken jwt && jwt.Kid == "rotation" &&

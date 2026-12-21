@@ -13,6 +13,7 @@ internal sealed class Session : ITenantRow
     public string? Directory { get; init; }
     public string? SamlIndexHash { get; set; }
     public string? SocialProvider { get; init; }
+    public bool TransientCookie { get; init; }
     public bool TwoFactorVerified { get; init; }
     public Guid CredentialVersion { get; init; }
     public Guid UserId { get; init; }

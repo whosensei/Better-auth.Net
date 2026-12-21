@@ -14,6 +14,7 @@ internal sealed class SessionConfiguration : IEntityTypeConfiguration<Session>
         builder.Property(s => s.Id).HasDefaultValueSql("NEWID()");
         builder.HasIndex(s => new { s.TenantId, s.Id }).IsUnique();
         builder.Property(s => s.UserAgent).HasMaxLength(512);
+        builder.Property(s => s.TransientCookie).HasDefaultValue(false);
         builder.Property(s => s.RefreshTokenHash).HasMaxLength(64).IsUnicode(false);
         builder.HasIndex(s => new { s.TenantId, s.RefreshTokenHash }).IsUnique()
             .HasFilter("[RefreshTokenHash] IS NOT NULL");

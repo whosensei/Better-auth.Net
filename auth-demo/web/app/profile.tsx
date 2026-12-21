@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { securityMessage } from "../lib/security-message";
 
 type Props = {
-  user: { name: string; image?: string; emailVerified: boolean };
+  user: { username?: string; displayUsername?: string; name: string; image?: string; emailVerified: boolean };
   password: boolean;
   cancel: () => void;
 };
@@ -16,7 +16,9 @@ export default function Profile({ user, password, cancel }: Props) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     const route = { edit: "update-user", request: "delete-user", confirm: "delete-user/confirm" }[step];
-    const input = step === "edit" ? { name: fields.get("name"), image: fields.get("image") || null }
+    const input = step === "edit" ? { name: fields.get("name"),
+      username: fields.get("username") || undefined, displayUsername: fields.get("displayUsername") || undefined,
+      image: fields.get("image") || null }
       : Object.fromEntries(fields);
     setBusy(true);
     setError("");
@@ -39,6 +41,9 @@ export default function Profile({ user, password, cancel }: Props) {
     {step === "edit" ? <>
       <h1>Edit profile</h1>
       <label>Display name<input name="name" defaultValue={user.name} required maxLength={200} /></label>
+      <label>Username<input name="username" autoComplete="username" defaultValue={user.username ?? ""}
+        required={!!user.username} minLength={3} maxLength={30} pattern="[a-zA-Z0-9_.]+" /></label>
+      <label>Display username<input name="displayUsername" defaultValue={user.displayUsername ?? ""} maxLength={256} /></label>
       <label>Image URL<input name="image" type="url" placeholder="https://" defaultValue={user.image ?? ""}
         maxLength={2048} /></label>
       <p>Leave the URL blank to remove your image.</p>

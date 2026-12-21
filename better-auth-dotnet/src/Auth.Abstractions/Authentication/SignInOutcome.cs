@@ -8,7 +8,9 @@ public sealed record SignInOutcome(UserResponse? User = null, bool VerificationR
     DateTimeOffset? ExpiresAt = null, IEnumerable<string>? TwoFactorMethods = null, bool CanRecover = false,
     bool CanTrustDevice = false, string? Secret = null, string? QrCode = null,
     string? TotpUri = null, int TotpDigits = 6, int EmailDigits = 6, bool Linked = false, bool SocialVerificationRequired = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? RecoveryCodes = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? RecoveryCodes = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Redirect = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Url = null)
 {
     /// <inheritdoc/>
     public override string ToString() => nameof(SignInOutcome);

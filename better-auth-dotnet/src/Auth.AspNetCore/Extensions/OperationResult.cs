@@ -21,6 +21,8 @@ internal static class OperationResult
         if (!result.IsSuccess)
             return result.ErrorCode == null ? Results.StatusCode(result.StatusCode)
                 : Results.Json(new AuthError(result.ErrorCode), statusCode: result.StatusCode);
+        if (result.Value is SignInOutcome { Redirect: true, Url: { } url })
+            http.Response.Headers.Location = url;
         return result.Value == null ? Results.Text("null", "application/json")
             : Results.Json(result.Value, statusCode: result.StatusCode);
     }

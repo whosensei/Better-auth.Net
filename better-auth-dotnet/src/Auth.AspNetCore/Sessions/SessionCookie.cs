@@ -4,7 +4,7 @@ internal static class SessionCookie
 {
     internal const string Name = "__Host-better-auth.session_token";
 
-    internal static void Write(OperationContext client, string token, DateTimeOffset expires) =>
+    internal static void Write(OperationContext client, string token, DateTimeOffset? expires) =>
         client.Store(Name, token, expires);
 
     internal static void Clear(OperationContext client) =>

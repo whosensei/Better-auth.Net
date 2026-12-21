@@ -43,6 +43,7 @@ internal static class AuthServiceRegistration
         services.AddScoped<ProfileHandler>();
         services.AddScoped<DeletionHandler>();
         services.AddScoped<SignUpHandler>();
+        services.AddScoped<UsernameRules>();
         services.AddScoped<SignInHandler>();
         services.AddScoped<SignOutHandler>();
         services.AddScoped<ChangePasswordHandler>();

@@ -19,7 +19,7 @@ export type Settings = Tenant & SecurityPolicies & {
 };
 export type Person = {
   id: string; email: string; name?: string; suspended?: boolean; externalType?: string;
-  image?: string; emailVerified?: boolean; twoFactorEnabled?: boolean; suspensionReason?: string; suspendedUntil?: string;
+  username?: string; displayUsername?: string; image?: string; emailVerified?: boolean; twoFactorEnabled?: boolean; suspensionReason?: string; suspendedUntil?: string;
   status?: string; expiresAt?: string;
 };
 

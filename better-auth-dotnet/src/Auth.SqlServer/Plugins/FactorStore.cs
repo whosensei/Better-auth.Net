@@ -13,6 +13,8 @@ internal sealed class FactorStore(AuthDb db) : IFactorStore
 
     private FactorState? SnapshotWithIndex(TwoFactorState? row)
     {
+        db.UsernameRememberMe = row?.UsernameRememberMe;
+        db.UsernameCallback = row?.UsernameCallback;
         db.SamlIndexHash = row?.SamlIndexHash;
         return Snapshot(row);
     }
@@ -47,10 +49,14 @@ internal sealed class FactorStore(AuthDb db) : IFactorStore
             db.TwoFactorStates.Add(row);
         }
         if (row.ChallengeHash != state.ChallengeHash)
+        {
+            row.UsernameRememberMe = state.ChallengeHash == null ? null : db.UsernameRememberMe;
+            row.UsernameCallback = state.ChallengeHash == null ? null : db.UsernameCallback;
             row.SamlIndexHash = state.SourceSessionId is { } source
                 ? await db.Sessions.Where(s => s.Id == source && s.UserId == state.UserId)
                     .Select(s => s.SamlIndexHash).SingleOrDefaultAsync(cancellation)
                 : db.SamlIndexHash;
+        }
         db.Entry(row).CurrentValues.SetValues(state);
         if (enrollment.HasValue)
         {

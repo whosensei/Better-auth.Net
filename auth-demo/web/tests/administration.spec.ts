@@ -217,6 +217,7 @@ test("manage a user, inspect delegated permissions and remove access", async ({ 
   await click(page, "Reset filters");
   await click(page, "Manage user");
   await page.getByLabel("Full name").fill("Sam");
+  await page.getByLabel("Username", { exact: true }).fill("Sam.Studio");
   await click(page, "Save user");
   await expect(page.getByText(/Sam · Org user/)).toBeVisible();
   await click(page, "Manage user");
@@ -226,7 +227,7 @@ test("manage a user, inspect delegated permissions and remove access", async ({ 
   await expect(page.getByText("Password set. All sessions revoked.")).toBeVisible();
   const tenant = await context.newPage();
   await tenant.goto("http://" + slug + ".localhost:3210/");
-  await tenant.getByLabel("Email address").fill(email);
+  await tenant.getByLabel("Email address or username").fill("SAM.STUDIO");
   await tenant.locator("#password").fill(replacement);
   await click(tenant, "Sign in");
   await expect(tenant.getByText(email)).toBeVisible();

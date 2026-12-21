@@ -10,7 +10,7 @@ internal sealed class UserDirectoryHandler(AuthDb db, TimeProvider clock)
         return query.Select(u => new UserSummary(u.Id, u.Name, u.Email, u.EmailVerified,
             u.IsExternal, u.ExternalType, u.TwoFactorEnabled, u.SuspendedUntil > now,
             u.SuspendedUntil > now && u.SuspendedUntil != DateTimeOffset.MaxValue ? u.SuspendedUntil : null,
-            u.SuspendedUntil > now ? u.SuspensionReason : null, u.Image));
+            u.SuspendedUntil > now ? u.SuspensionReason : null, u.Image, u.Username, u.DisplayUsername));
     }
 
     internal async Task<AuthResult<UserSummary>> GetAsync(Guid id, CancellationToken ct) =>

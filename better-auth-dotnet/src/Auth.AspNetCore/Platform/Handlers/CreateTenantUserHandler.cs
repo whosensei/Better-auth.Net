@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 namespace Auth.AspNetCore;
 
 internal sealed class CreateTenantUserHandler(
+    UsernameRules usernames,
     IProvisioningPipeline provisioning,
     AuthProtection protection,
     AuthDb db,
@@ -49,6 +50,8 @@ internal sealed class CreateTenantUserHandler(
             if (user == null) return new(400, null);
         }
 
+        if (await usernames.ApplyAsync(user, input.Username, input.DisplayUsername, true, client.Cancellation) is { } error)
+            return error.As<UserResponse>();
         if (await invitations.ReservedAsync(user.Email, client.Cancellation)) return new(409, null);
         try
         {
@@ -63,6 +66,8 @@ internal sealed class CreateTenantUserHandler(
         }
         catch (DbUpdateException ex) when (ex.IsUniqueConflict())
         {
+            if (user.Username != null && await usernames.TakenAsync(user.Username, user.Id, client.Cancellation))
+                return UsernameRules.Taken.As<UserResponse>();
             return new(409, null);
         }
     }

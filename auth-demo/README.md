@@ -95,3 +95,9 @@ Choose **Continue with phone** to register or sign in with a code, or use a pass
 ## Guest feedback
 
 The demo API registers Guest Access and creates its own feedback table. The Next.js proxy checks the browser origin and forwards start, end and feedback requests. With both servers running, run `pnpm test tests/guest.spec.ts` from web. The browser test loads the public rating choices twice, checks that workspace reports stay private, corrects an invalid rating, submits twice and verifies denial after ending the guest session. See [Feedback.cs](api/Feedback.cs) for validation and an application-owned SQL write.
+
+## Usernames
+
+The demo enables AddUsername for tenant accounts. Startup applies Usernames and TransientSessionCookies to the local demo database. Register with an optional username or use Edit profile to assign one. The registration form checks availability on blur. Sign in with email or username in the same field. Users can edit the display username independently. Platform login remains email-only.
+
+Run `pnpm test username.spec.ts` in web against the running servers to check registration, rename, rejection of the old identifier and case-insensitive sign-in.

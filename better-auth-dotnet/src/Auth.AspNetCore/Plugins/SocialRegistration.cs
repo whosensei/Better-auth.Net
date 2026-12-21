@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Auth.AspNetCore;
 
-internal sealed class SocialRegistration(AuthDb db, InvitationRegistry invitations) : ISocialRegistration
+internal sealed class SocialRegistration(AuthDb db, InvitationRegistry invitations, UsernameRules usernames) : ISocialRegistration
 {
     private Invitation? accepted;
 
@@ -24,7 +24,7 @@ internal sealed class SocialRegistration(AuthDb db, InvitationRegistry invitatio
         return await db.Users.AnyAsync(x => x.Email == email, cancellation) ? new(409, "LINK_REQUIRED") : null;
     }
 
-    public PluginUser Register(string email, string name)
+    public async Task<AuthResult<PluginUser>> RegisterAsync(string email, string name, CancellationToken cancellation)
     {
         var user = new User
         {
@@ -32,7 +32,8 @@ internal sealed class SocialRegistration(AuthDb db, InvitationRegistry invitatio
             IsExternal = accepted?.ExternalType != null, ExternalType = accepted?.ExternalType,
             CreatedByPlatformAdminId = accepted?.AdminId
         };
+        if (await usernames.ApplySocialAsync(user, cancellation) is { } error) return error.As<PluginUser>();
         db.Users.Add(user);
-        return ProfileMapping.Snapshot(user);
+        return new(200, ProfileMapping.Snapshot(user));
     }
 }

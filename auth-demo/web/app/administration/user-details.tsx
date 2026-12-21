@@ -34,12 +34,16 @@ export default function UserDetails({ path, user, password, run, close }: {
           const email = String(data.get("email"));
           const verified = data.has("verified");
           if (email !== user.email && !confirm("Changing email signs this user out and resets email verification. Continue?")) return;
-          submit("update", { name: data.get("name"), email, image: image || null, removeImage: !image,
+          submit("update", { username: data.get("username") || undefined,
+            displayUsername: data.get("displayUsername") || undefined, name: data.get("name"), email, image: image || null, removeImage: !image,
             emailVerified: email === user.email ? verified : false }, "User updated.");
         }}>
           <h2>User details</h2>
           <label>Full name<input name="name" required maxLength={200} defaultValue={user.name} /></label>
           <label>Email address<input name="email" required type="email" defaultValue={user.email} /></label>
+          <label>Username<input name="username" defaultValue={user.username ?? ""} required={!!user.username}
+            minLength={3} maxLength={30} pattern="[a-zA-Z0-9_.]+" /></label>
+          <label>Display username<input name="displayUsername" defaultValue={user.displayUsername ?? ""} maxLength={256} /></label>
           <label>Image URL<input name="image" type="url" defaultValue={user.image ?? ""} maxLength={2048} /></label>
           <label className="admin-check"><input type="checkbox" name="verified" defaultChecked={user.emailVerified} />Email verified</label>
           <button className="primary">Save user</button>

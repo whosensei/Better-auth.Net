@@ -139,3 +139,37 @@ If options returns 404, check DNS, the actual Host header, parent domain and act
 - Apply [current grants and resource checks](../README.md#permissions-plugin) to business data. The example checks sign-in only. Keep [administration](tenant-administration.md) and [audit access](audit.md) restricted.
 - Review [security settings](security.md), configure durable shared Data Protection keys for replicas and provide a real [email sender](using-services.md) before enabling email flows. Keep test inboxes and credentials out of deployments.
 - Register [optional modules](modules.md) before Build. Use [provisioning hooks](provisioning.md) for transactional host records. Test tenant separation, sign-out, failure paths and your actual providers before deployment.
+
+## Username sign-in
+
+Apply the `Usernames` and `TransientSessionCookies` SQL migrations in order before deploying this library build, even when the routes are disabled. The first adds nullable account and MFA fields and a unique filtered index on tenant and canonical username. The second preserves browser-only cookies across renewal. Existing users retain email login and have no username until one is assigned. Existing sessions retain their prior persistence.
+
+Register `builder.Services.AddUsername();` after `AddAuth` to enable the defaults. For tenant-specific behavior use this overload instead.
+
+```csharp
+builder.Services.AddUsername(slug => slug == "studio" ? new UsernameOptions
+{
+    ImmutableUsername = true,
+    MinUsernameLength = 3,
+    MaxUsernameLength = 30,
+    SendVerificationOnSignIn = true,
+    VerificationPage = new Uri("https://studio.example.com/confirm")
+} : null);
+```
+
+| POST path below /api/auth | Body | Result |
+|---|---|---|
+| /sign-up/email | email, password, name, optional username and displayUsername | Standard registration result |
+| /is-username-available | username | available boolean for the current tenant |
+| /sign-in/username | username, password, optional rememberMe and callbackURL | Session or MFA challenge |
+| /update-user | username and/or displayUsername, optionally name and image | Authenticated partial update |
+
+Usernames default to 3–30 ASCII letters, digits, underscores or dots. The canonical key is lowercase. A new account keeps the submitted spelling as its display username unless explicitly supplied. A valid display-only signup can infer a username. Invalid login syntax in a display-only signup leaves the login name unset. Profile edits keep the fields independent. Omit unchanged fields. Empty usernames are invalid. Immutable usernames permit the first assignment and same-key edits. The display value is never a credential or permission grant.
+
+Set `UsernameNormalization = null` for case-sensitive identifiers. Configure `UsernameValidator` and `DisplayUsernameValidator` with asynchronous delegates taking a value and cancellation token. Independent `ValidateUsernameAfterNormalization` and `ValidateDisplayUsernameAfterNormalization` switches default to false. `DisplayUsernameNormalization` defaults to identity. `IncludeDisplayUsername = false` skips display writes. SQL storage is limited to 256 UTF-16 code units per field. Canonical keys cannot end in spaces. Plan a data migration and collision review before changing normalization for existing accounts. `SocialUsername` maps verified social registration email and name to a candidate username. It never renames a returning user or links identities.
+
+An availability response reserves nothing. Handle `USERNAME_IS_ALREADY_TAKEN` on writes and enable request limits. The browser receives an HttpOnly session cookie. Set `rememberMe` to false for a browser-session cookie. Server expiry and revocation policies still apply. Supply a local path such as `/account` as callbackURL. Successful completion returns redirect and url plus a Location header. Finish MFA before navigating. External URLs and protocol-relative paths are rejected.
+
+When verified email is required, an unverified account receives `EMAIL_NOT_VERIFIED` only after the correct password. Enable `SendVerificationOnSignIn` and configure credential email delivery for automatic resends. An optional trusted HTTPS verification page receives token and URL-encoded callbackURL in its fragment. The page must POST the token to /verify-email and validate the local return path before navigation. Never log the fragment or treat it as an authenticated session.
+
+The Google reCAPTCHA defaults cover username sign-in too. Add an action for /sign-in/username to any v3 action switch and include that route in custom endpoint lists. The ASP.NET principal exposes the canonical value as preferred_username. Continue using the stable user ID for authorization.

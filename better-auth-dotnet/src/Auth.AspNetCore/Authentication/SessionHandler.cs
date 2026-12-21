@@ -54,6 +54,7 @@ internal sealed class SessionHandler(IOptionsMonitor<AuthenticationSchemeOptions
         var identity = new ClaimsIdentity(Scheme.Name);
         identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, session.UserId.ToString()));
         identity.AddClaim(new Claim(ClaimTypes.Name, user.Name));
+        if (user.Username != null) identity.AddClaim(new Claim("preferred_username", user.Username));
         identity.AddClaim(new Claim(ClaimTypes.Email, user.Email));
         identity.AddClaim(new Claim("email_verified", user.EmailVerified ? "true" : "false"));
         identity.AddClaim(new Claim("has_password", hasPassword ? "true" : "false"));

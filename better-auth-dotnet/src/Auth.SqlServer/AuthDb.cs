@@ -9,6 +9,8 @@ namespace Auth.SqlServer;
 /// <summary>SQL Server authentication schema with one tenant per request scope.</summary>
 public sealed partial class AuthDb(DbContextOptions<AuthDb> options) : DbContext(options)
 {
+    internal bool? UsernameRememberMe { get; set; }
+    internal string? UsernameCallback { get; set; }
     internal string? SamlIndexHash { get; set; }
     internal DbSet<PlatformAdmin> PlatformAdmins => Set<PlatformAdmin>();
     internal DbSet<PlatformSession> PlatformSessions => Set<PlatformSession>();

@@ -4,16 +4,19 @@ using Microsoft.EntityFrameworkCore;
 namespace Auth.AspNetCore;
 
 internal sealed class AdminUserHandler(AuthDb db, CredentialChanges changes, AuthProtection protection,
-    InvitationRegistry invitations, AuditSubject audit)
+    UsernameRules usernames, InvitationRegistry invitations, AuditSubject audit)
 {
     internal async Task<AuthResult<Confirmation>> UpdateAsync(Guid id, AdminUserUpdate input, CancellationToken ct)
     {
         var name = input.Name?.Trim();
         if (!ProfileHandler.ValidFields(name, input.Image) || input.Image != null && input.RemoveImage ||
-            name == null && input.Email == null && input.EmailVerified == null && input.Image == null && !input.RemoveImage)
+            name == null && input.Email == null && input.EmailVerified == null && input.Image == null && !input.RemoveImage &&
+            input.Username == null && input.DisplayUsername == null)
             return new(400, null);
         var user = await db.Users.SingleOrDefaultAsync(u => u.Id == id, ct);
         if (user == null) return new(404, null);
+        if (await usernames.ApplyAsync(user, input.Username, input.DisplayUsername, false, ct) is { } failure)
+            return failure.As<Confirmation>();
         var changed = new List<string>();
         if (input.Email != null)
         {
@@ -33,6 +36,8 @@ internal sealed class AdminUserHandler(AuthDb db, CredentialChanges changes, Aut
             changed.Add("EmailVerified");
         }
         var revoke = changed.Count > 0;
+        if (input.Username != null) changed.Add("Username");
+        if (input.DisplayUsername != null) changed.Add("DisplayUsername");
         if (revoke) user.DeviceTrustVersion = Guid.NewGuid();
         if (name != null) { user.Name = name; changed.Add("Name"); }
         if (input.Image != null || input.RemoveImage) { user.Image = input.Image; changed.Add("Image"); }

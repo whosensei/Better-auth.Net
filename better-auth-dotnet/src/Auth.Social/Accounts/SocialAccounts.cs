@@ -26,7 +26,9 @@ internal sealed class SocialAccounts(IProvisioningPipeline provisioning, ISocial
             var input = new ProvisioningRequest(tenant.Id, ProvisioningSource.Social, identity.Email, name, provider.Name);
             return await provisioning.RunAsync<SignInOutcome>(input, null, async displayName =>
             {
-                var created = registration.Register(identity.Email, displayName);
+                var result = await registration.RegisterAsync(identity.Email, displayName, ct);
+                if (result.Value is not { } created)
+                    return (Guid.Empty, new AuthResult<SignInOutcome>(result.StatusCode, null, result.ErrorCode));
                 client.Audit.Action = "social.register";
                 store.Add(Connection(provider, identity, created.Id));
                 return (created.Id, await client.StartAsync(created.Id, provider.ConfigurationHash, provider.Policy.RequireMfa));

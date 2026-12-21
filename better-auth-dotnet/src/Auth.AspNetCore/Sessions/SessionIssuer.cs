@@ -51,6 +51,7 @@ internal sealed class SessionIssuer(AuthDb db, TimeProvider clock, TenantSession
         var session = new Session
         {
             Directory = directory, SocialProvider = socialProvider, SamlIndexHash = db.SamlIndexHash,
+            TransientCookie = db.UsernameRememberMe == false,
             TwoFactorVerified = verified,
             CreatedAt = now,
             LastSeenAt = now,
@@ -72,8 +73,9 @@ internal sealed class SessionIssuer(AuthDb db, TimeProvider clock, TenantSession
         }
 
         client.Audit.Issued = true;
-        SessionCookie.Write(client, token, expires);
+        SessionCookie.Write(client, token, session.TransientCookie ? null : expires);
         var response = ProfileMapping.Profile(user);
-        return new(200, new SignInOutcome(response, RecoveryCodes: recoveryCodes));
+        return new(200, new SignInOutcome(response, RecoveryCodes: recoveryCodes,
+            Redirect: db.UsernameRememberMe.HasValue ? db.UsernameCallback != null : null, Url: db.UsernameCallback));
     }
 }

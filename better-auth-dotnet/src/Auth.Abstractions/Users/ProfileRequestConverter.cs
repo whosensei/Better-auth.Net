@@ -10,7 +10,7 @@ internal sealed class ProfileRequestConverter : JsonConverter<UpdateProfileReque
     {
         using var document = JsonDocument.ParseValue(ref reader);
         if (document.RootElement.ValueKind != JsonValueKind.Object) throw new JsonException();
-        string? name = null, image = null;
+        string? name = null, image = null, username = null, display = null;
         var hasImage = false;
         foreach (var field in document.RootElement.EnumerateObject())
         {
@@ -21,9 +21,15 @@ internal sealed class ProfileRequestConverter : JsonConverter<UpdateProfileReque
                 image = field.Value.GetString();
                 hasImage = true;
             }
+            else if (field.NameEquals("username") && username == null && field.Value.ValueKind == JsonValueKind.String)
+                username = field.Value.GetString();
+            else if (field.NameEquals("displayUsername") && display == null && field.Value.ValueKind == JsonValueKind.String)
+                display = field.Value.GetString();
             else throw new JsonException();
         }
-        return hasImage ? new() { Name = name, Image = image } : new() { Name = name };
+        return hasImage
+            ? new() { Name = name, Image = image, Username = username, DisplayUsername = display }
+            : new() { Name = name, Username = username, DisplayUsername = display };
     }
 
     public override void Write(Utf8JsonWriter writer, UpdateProfileRequest value, JsonSerializerOptions options)
@@ -31,6 +37,8 @@ internal sealed class ProfileRequestConverter : JsonConverter<UpdateProfileReque
         writer.WriteStartObject();
         if (value.Name != null) writer.WriteString("name", value.Name);
         if (value.HasImage) writer.WriteString("image", value.Image);
+        if (value.Username != null) writer.WriteString("username", value.Username);
+        if (value.DisplayUsername != null) writer.WriteString("displayUsername", value.DisplayUsername);
         writer.WriteEndObject();
     }
 }

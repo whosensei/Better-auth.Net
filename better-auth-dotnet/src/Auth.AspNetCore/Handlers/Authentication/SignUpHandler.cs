@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 namespace Auth.AspNetCore;
 
 internal sealed class SignUpHandler(
+    UsernameRules usernames,
     IProvisioningPipeline provisioning,
     AuthProtection protection,
     AuthDb db,
@@ -30,6 +31,8 @@ internal sealed class SignUpHandler(
         if (user == null)
             return new(400, null);
 
+        if (await usernames.ApplyAsync(user, input.Username, input.DisplayUsername, true, client.Cancellation) is { } error)
+            return error.As<SignInOutcome>();
         if (await invitations.ReservedAsync(user.Email, client.Cancellation)) return new(409, null);
         var verify = policy.Current.RequireVerifiedEmail || sessions.RequiresVerifiedEmail;
         var issuer = verify ? issuers.LastOrDefault() : null;
@@ -51,6 +54,8 @@ internal sealed class SignUpHandler(
         }
         catch (DbUpdateException ex) when (ex.IsUniqueConflict())
         {
+            if (user.Username != null && await usernames.TakenAsync(user.Username, user.Id, client.Cancellation))
+                return UsernameRules.Taken.As<SignInOutcome>();
             return new(409, null);
         }
     }

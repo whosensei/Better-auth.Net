@@ -1,3 +1,6 @@
+using Auth.AspNetCore;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.WebUtilities;
@@ -41,5 +44,22 @@ public partial class SocialTests(AuthFixture fixture) : IClassFixture<AuthFixtur
         };
         request.Headers.Add("Cookie", session == null ? callback.Cookie : callback.Cookie + "; " + session);
         return client.SendAsync(request, Cancellation);
+    }
+
+    [Fact]
+    public async Task UsernameMappingOnlyAppliesToNewSocialProfiles()
+    {
+        var mapped = "Social.Name";
+        await using var host = fixture.Factory.WithWebHostBuilder(b => b.ConfigureServices(services =>
+            services.AddUsername(_ => new() { SocialUsername = (_, _) => mapped })));
+        using var browser = host.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://one.example.test/api/auth/"), HandleCookies = false
+        });
+        var first = await Body(await Complete(browser, await Begin(browser)));
+        first.GetProperty("user").GetProperty("username").GetString().ShouldBe("social.name");
+        mapped = "Changed";
+        var next = await Body(await Complete(browser, await Begin(browser)));
+        next.GetProperty("user").GetProperty("username").GetString().ShouldBe("social.name");
     }
 }

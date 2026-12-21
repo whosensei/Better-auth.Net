@@ -13,6 +13,7 @@ namespace Auth.SqlServer.Migrations
     [DbContext(typeof(AuthDb))]
     partial class AuthDbModelSnapshot : ModelSnapshot
     {
+        /// <inheritdoc />
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
@@ -846,6 +847,11 @@ namespace Auth.SqlServer.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<bool>("TransientCookie")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<bool>("TwoFactorVerified")
                         .HasColumnType("bit");
 
@@ -1156,6 +1162,13 @@ namespace Auth.SqlServer.Migrations
                     b.Property<Guid?>("SourceSessionId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("UsernameCallback")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<bool?>("UsernameRememberMe")
+                        .HasColumnType("bit");
+
                     b.Property<byte[]>("Version")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -1188,6 +1201,10 @@ namespace Auth.SqlServer.Migrations
 
                     b.Property<Guid>("DeviceTrustVersion")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DisplayUsername")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -1235,6 +1252,12 @@ namespace Auth.SqlServer.Migrations
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("bit");
 
+                    b.Property<string>("Username")
+                        .IsConcurrencyToken()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
                     b.HasKey("TenantId", "Id");
 
                     b.HasIndex("CreatedByPlatformAdminId");
@@ -1245,6 +1268,10 @@ namespace Auth.SqlServer.Migrations
                     b.HasIndex("TenantId", "PhoneNumber")
                         .IsUnique()
                         .HasFilter("[PhoneNumber] IS NOT NULL");
+
+                    b.HasIndex("TenantId", "Username")
+                        .IsUnique()
+                        .HasFilter("[Username] IS NOT NULL");
 
                     b.ToTable("Users", "auth");
                 });

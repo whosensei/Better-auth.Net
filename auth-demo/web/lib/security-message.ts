@@ -5,9 +5,19 @@ export async function securityMessage(response: Response, platform = false): Pro
       ? `Too many requests. Try again in ${seconds} seconds.`
       : "Too many requests. Wait before trying again.";
   }
-  if (response.status !== 400 && response.status !== 403 && response.status !== 503) return null;
+  if (response.status !== 422 && response.status !== 400 && response.status !== 403) return null;
   const body = await response.json().catch(() => null);
   switch (body?.code) {
+    case "USERNAME_IS_ALREADY_TAKEN":
+      return "This username is taken. Choose another.";
+    case "INVALID_USERNAME":
+    case "USERNAME_TOO_LONG":
+    case "USERNAME_TOO_SHORT":
+      return "Use 3–30 letters, numbers, dots or underscores for your username.";
+    case "INVALID_DISPLAY_USERNAME":
+      return "Check the display username.";
+    case "USERNAME_IS_IMMUTABLE":
+      return "Your username cannot be changed.";
     case "PASSWORD_EXPIRED":
       return platform
         ? "Your administrator password has expired. Contact your platform operator."

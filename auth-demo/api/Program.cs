@@ -22,6 +22,7 @@ var sqlPort = builder.Configuration.GetValue("DemoSqlPort", 15439);
 var connection = $"Server=127.0.0.1,{sqlPort};Database={database};User Id=sa;Password={password};TrustServerCertificate=True";
 builder.Services.AddAuth(connection, "example.test");
 builder.Services.Configure<AccountOptions>(options => options.AllowDeletion = (_, _) => true);
+builder.Services.AddUsername();
 builder.Services.AddStudioSocialLogin(builder.Configuration);
 builder.Services.AddCredentialEmails<LocalTestInbox>();
 builder.Services.AddPasswordless(options => options.ForTenant = (_, _) => new(MagicLinks: false));
@@ -103,6 +104,8 @@ app.MapGet("/api/me", async (ClaimsPrincipal principal, ISessionService sessions
     if (result.Value is not { } current) return Results.Unauthorized();
     return Results.Ok(new
     {
+        current.User.Username,
+        current.User.DisplayUsername,
         current.User.Image,
         current.User.PhoneNumber,
         authenticationMethod = principal.FindFirstValue("amr"),

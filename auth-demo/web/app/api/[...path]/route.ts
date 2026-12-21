@@ -11,12 +11,12 @@ const routes = new Set([
   "phone-number/send-otp", "phone-number/verify", "sign-in/phone-number", "phone-number/remove",
   "phone-number/request-password-reset", "phone-number/reset-password",
   "sign-in/email-otp", "email-otp/send-verification-otp", "api-key/create", "api-key/update", "api-key/delete",
-  "sign-up/email", "sign-in/email", "sign-out",
+  "sign-up/email", "sign-in/email", "sign-in/username", "is-username-available", "sign-out",
   "request-password-reset", "reset-password", "change-password",
   "send-verification-email", "verify-email", "change-email", "confirm-email-change",
 ].map(route => "/api/auth/" + route));
 
-const platformWrite = /^\/api\/platform\/(?:audit\/search|sign-in\/email|sign-out|tenants(?:\/[a-z0-9-]+\/(?:settings|policies|suspend|reactivate|users|invitations|users\/[a-f0-9-]+\/(?:suspend|reactivate|revoke-sessions|update|delete|impersonate|set-password|sessions\/[a-f0-9-]+\/revoke)|users\/impersonation\/stop|invitations\/[a-f0-9-]+\/(?:resend|revoke)))?)$/;
+const platformWrite = /^\/api\/platform\/(?:audit\/search|sign-in\/(email|username)|sign-out|tenants(?:\/[a-z0-9-]+\/(?:settings|policies|suspend|reactivate|users|invitations|users\/[a-f0-9-]+\/(?:suspend|reactivate|revoke-sessions|update|delete|impersonate|set-password|sessions\/[a-f0-9-]+\/revoke)|users\/impersonation\/stop|invitations\/[a-f0-9-]+\/(?:resend|revoke)))?)$/;
 const platformRead = /^\/api\/platform\/tenants(?:\/[a-z0-9-]+(?:\/(?:users(?:\/(?:impersonation|[a-f0-9-]+(?:\/sessions)?))?|workspace\/(?:access|reports|billing)|invitations))?)?$/;
 
 export async function POST(request: Request) {

@@ -28,7 +28,7 @@ public partial class PortablePluginTests
         public Task<bool> HasInvitationAsync(string hash, CancellationToken cancellation) => Task.FromResult(false);
         public Task<AuthFailure?> CheckAsync(string email, string? invitationHash, CancellationToken cancellation) =>
             throw new InvalidOperationException();
-        public PluginUser Register(string email, string name) => throw new InvalidOperationException();
+        public Task<AuthResult<PluginUser>> RegisterAsync(string email, string name, CancellationToken cancellation) => throw new InvalidOperationException();
     }
 
     [Fact]

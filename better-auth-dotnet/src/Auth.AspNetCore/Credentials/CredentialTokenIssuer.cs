@@ -9,8 +9,10 @@ internal sealed class CredentialTokenIssuer(AuthDb db, TimeProvider clock, Tenan
     ICredentialEmailSender sender, ILogger<CredentialTokenIssuer> logger)
 {
     internal async Task<bool> SendAsync(User user, CredentialPurpose purpose, string recipient,
-        CancellationToken cancellation)
+        CancellationToken cancellation, Uri? page = null, string? callback = null)
     {
+        if (page != null && page is not { IsAbsoluteUri: true, Scheme: "https", Fragment: "", UserInfo: "" })
+            throw new InvalidOperationException("Expected an HTTPS verification page.");
         var tenant = db.Current!;
         var code = OpaqueToken.Generate();
         var hash = OpaqueToken.Hash(code);
@@ -43,7 +45,11 @@ internal sealed class CredentialTokenIssuer(AuthDb db, TimeProvider clock, Tenan
             return false;
         }
 
-        var message = new CredentialEmail(tenant.Id, tenant.Slug, recipient, purpose, code, expires);
+        var link = page == null ? null : new UriBuilder(page)
+        {
+            Fragment = $"token={code}&callbackURL={Uri.EscapeDataString(callback ?? "/")}"
+        }.Uri;
+        var message = new CredentialEmail(tenant.Id, tenant.Slug, recipient, purpose, code, expires, link);
         try
         {
             await sender.SendAsync(message, cancellation);

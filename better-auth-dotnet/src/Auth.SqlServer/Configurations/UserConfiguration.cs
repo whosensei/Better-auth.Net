@@ -14,6 +14,9 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
             .OnDelete(DeleteBehavior.Restrict);
         builder.Property(u => u.Email).HasMaxLength(254).UseCollation("Latin1_General_100_CI_AS");
         builder.Property(u => u.SuspensionReason).HasMaxLength(500);
+        builder.Property(u => u.Username).HasMaxLength(256).UseCollation("Latin1_General_100_BIN2").IsConcurrencyToken();
+        builder.Property(u => u.DisplayUsername).HasMaxLength(256);
+        builder.HasIndex(u => new { u.TenantId, u.Username }).IsUnique().HasFilter("[Username] IS NOT NULL");
         builder.Property(u => u.PhoneNumber).HasMaxLength(16);
         builder.HasIndex(u => new { u.TenantId, u.PhoneNumber }).IsUnique().HasFilter("[PhoneNumber] IS NOT NULL");
         builder.Property(u => u.Image).HasMaxLength(2048);

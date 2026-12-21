@@ -29,7 +29,7 @@ internal sealed class RefreshSessionHandler(
         if (updated == 0)
             return new(409, null);
 
-        SessionCookie.Write(client, cookie, expires.Value);
+        SessionCookie.Write(client, cookie, current.TransientCookie ? null : expires.Value);
         return new(200, new SessionRenewal(expires.Value));
     }
 }
