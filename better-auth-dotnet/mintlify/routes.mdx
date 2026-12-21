@@ -150,6 +150,11 @@ Use HTTPS on the tenant hostname except for the platform group, which uses the r
 
 | Method | Path | Input beyond path parameters |
 |---|---|---|
+| GET, POST | `/api/auth/scim/connections` | List or [create a managed connection](/scim#managed-scim-connections) |
+| GET, PATCH, DELETE | `/api/auth/scim/connections/{id}` | Details, rename or retire |
+| POST | `/api/auth/scim/connections/{id}/rotate` | ScimRotation |
+| POST | `/api/auth/scim/connections/{id}/revoke/{credential}` | Credential ID |
+| GET | `/api/auth/scim/connections/{id}/events` | Optional after sequence |
 | GET, POST, PUT, PATCH, DELETE | `/api/auth/scim/v2/{resource}/{id?}` | SCIM resource or query, directory bearer |
 
 ## Platform administration

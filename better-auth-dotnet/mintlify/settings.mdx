@@ -335,6 +335,9 @@ EnterpriseOptions
 Func<Guid,Guid,bool> CanManage { get; set; } = (_, _) => false;
 // Approve exact endpoints, domain and directory against trusted host policy.
 Func<Guid,ProviderRegistration,bool> Approve { get; set; } = (_, _) => false;
+Func<Guid,Uri,bool> AllowDiscovery { get; set; } = (_, _) => false;
+Func<Guid,int> ProviderLimit { get; set; } = _ => int.MaxValue;
+bool ProvisionUserOnEveryLogin { get; set; }
 // Resolve TXT records through the system resolvers or a trusted host adapter.
 Func<string,CancellationToken,Task<string[]>> ResolveTxt { get; set; } = DomainVerification.ResolveAsync;
 // Host-owned service provider signing and decryption key.
@@ -349,14 +352,31 @@ Func<Guid,string,IReadOnlyList<EnterpriseProvider>> ForTenant { get; set; } = (_
 EnterpriseProvider(string Id, string Domain, string Issuer, string Audience, Uri Login,
     Uri Callback, OidcEndpoints? Oidc = null, string? SigningCertificatePem = null, string? Directory = null,
     bool AllowRegistration = false, bool RequireMfa = false, Uri? Logout = null, bool AllowIdpInitiated = false, string? Generation = null,
-    bool AllowFirstLoginBinding = false)
+    bool AllowFirstLoginBinding = false,
+    EnterpriseMapping? Mapping = null, OidcClientOptions? OidcOptions = null, string? NameIdFormat = null, SamlOptions? SamlOptions = null)
 ```
 
 ### OidcEndpoints
 
 ```csharp
-OidcEndpoints(Uri Token, Uri Keys, string ClientSecret)
+OidcEndpoints(Uri Token, Uri Keys, string? ClientSecret = null)
 ```
+
+### EnterpriseMapping and OidcClientOptions
+
+```csharp
+EnterpriseMapping(string Email = "email", string? Name = null, string? EmailVerified = null,
+    string? DirectoryExternalId = null, string? FirstName = null, string? LastName = null,
+    IReadOnlyDictionary<string,string>? Extra = null)
+
+OidcClientOptions(string[]? Scopes = null, string TokenAuthentication = "client_secret_post",
+    Uri? UserInfo = null, string? KeyId = null, TimeSpan? ClockSkew = null, TimeSpan? RequestLifetime = null)
+
+SamlOptions(string[]? AdditionalSigningCertificatesPem = null, bool SignRequests = false,
+    TimeSpan? ClockSkew = null, TimeSpan? RequestLifetime = null)
+```
+
+See [tenant provider mapping](/enterprise#tenant-provider-mapping) for trust settings and examples.
 
 ## Directories
 
@@ -366,6 +386,11 @@ OidcEndpoints(Uri Token, Uri Keys, string ClientSecret)
 
 ```csharp
 ScimOptions
+Func<Guid,IReadOnlyList<ScimGroupRole>> GroupRoles { get; set; } = _ => [];
+Func<Guid,Guid,bool> CanManage { get; set; } = (_, _) => false;
+Func<Guid,string,bool> ApproveDomain { get; set; } = (_, _) => false;
+int MaxActiveCredentials { get; set; } = 2;
+Func<Guid,string,CancellationToken,Task<ScimOAuthPrincipal?>>? VerifyOAuth { get; set; }
 // Return enabled directories from trusted host configuration.
 Func<Guid,string,IReadOnlyList<ScimDirectory>> ForTenant { get; set; } = (_,_) => [];
 ```
@@ -373,5 +398,8 @@ Func<Guid,string,IReadOnlyList<ScimDirectory>> ForTenant { get; set; } = (_,_) =
 ### ScimDirectory
 
 ```csharp
-ScimDirectory(string Id, string Domain, string TokenHash)
+ScimDirectory(string Id, string Domain, string? TokenHash = null,
+    bool ManageLinkedProfile = false, bool PurgeCreatedAccount = false, ScimBearer[]? Credentials = null)
+ScimBearer(string TokenHash, string[] Scopes, DateTimeOffset? Expires = null)
+ScimOAuthPrincipal(Guid TenantId, string Directory, string[] Scopes, DateTimeOffset Expires)
 ```

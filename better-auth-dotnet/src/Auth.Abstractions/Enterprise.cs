@@ -1,7 +1,7 @@
 namespace Auth.Abstractions;
 
 /// <summary>Trusted identity provider selection.</summary>
-public sealed record EnterpriseRequest(string ProviderId);
+public sealed record EnterpriseRequest(string? ProviderId = null, string? Email = null, string? Domain = null);
 /// <summary>Public discovery metadata with no credentials or private endpoints.</summary>
 public sealed record EnterpriseInfo(string Id, string Protocol, string Domain);
 /// <summary>Protocol response and one-time correlation state.</summary>
@@ -17,6 +17,8 @@ public interface IEnterpriseService
     Task<AuthResult<IReadOnlyList<EnterpriseInfo>>> ListAsync(string? domain = null, CancellationToken cancellation = default);
     /// <summary>Begin a browser redirect using the configured tenant provider.</summary>
     Task<AuthResult<Uri>> BeginAsync(EnterpriseRequest request, CancellationToken cancellation = default);
+    /// <summary>Restart an opted-in OIDC flow without accepting an unsolicited code.</summary>
+    Task<AuthResult<Uri>> InitiateAsync(string providerId, CancellationToken cancellation = default);
     /// <summary>Consume the response once and apply local sign-in policy.</summary>
     Task<AuthResult<SignInOutcome>> CompleteAsync(EnterpriseCallback request, CancellationToken cancellation = default);
     /// <summary>Publish SAML service provider metadata.</summary>

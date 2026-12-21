@@ -28,7 +28,11 @@ internal sealed class SessionReader(AuthDb db, TimeProvider clock, TenantSession
         var passwordAllowed = db.Current!.AllowPassword;
         var available = gate != null;
         var enabled = providers.SelectMany(provider => provider.EnabledHashes).ToArray();
-        return db.Sessions.AsNoTracking().Where(s => !db.Set<DirectoryUser>().Any(u => u.UserId == s.UserId && !u.Active)).Where(s => s.ExpiresAt > now &&
+        return db.Sessions.AsNoTracking().Where(s =>
+            !db.Set<DirectoryUser>().Any(u => u.UserId == s.UserId) ||
+            db.ActiveAssignments.Any(u => u.UserId == s.UserId &&
+                (s.PlatformSessionHash != null || s.Directory == u.Directory)))
+            .Where(s => s.ExpiresAt > now &&
             !(s.User.SuspendedUntil > now) && s.CredentialVersion == s.User.CredentialVersion &&
             (s.PlatformSessionHash != null
                 ? db.PlatformSessions.Any(p => p.TokenHash == s.PlatformSessionHash && p.AdminId == s.ImpersonatedBy && p.ExpiresAt > now)

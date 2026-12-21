@@ -13,11 +13,6 @@ internal sealed class SessionIssuer(AuthDb db, TimeProvider clock, TenantSession
     {
         client.Audit.UserId = user.Id;
         if (user.SuspendedUntil > clock.GetUtcNow()) return new(401, null);
-        var directory = socialProvider == null ? null : directories.Select(d => d.DirectoryFor(socialProvider))
-            .SingleOrDefault(id => id != null);
-        var assignment = await db.Set<DirectoryUser>().AsNoTracking().SingleOrDefaultAsync(
-            u => u.UserId == user.Id, client.Cancellation);
-        if (assignment is { Active: false } || assignment?.Directory != directory) return new(403, null);
         requireFactor |= db.Current!.RequireMfa == true;
         var gate = gates.SingleOrDefault();
         if ((user.TwoFactorEnabled || requireFactor) && gate == null)
@@ -25,6 +20,7 @@ internal sealed class SessionIssuer(AuthDb db, TimeProvider clock, TenantSession
 
         if (requireFactor || user.TwoFactorEnabled || gate?.Required == true)
         {
+            if (!await AssignedAsync(user.Id, DirectoryFor(socialProvider), client.Cancellation)) return new(403, null);
             var challenge = await gate!.ChallengeAsync(ProfileMapping.Snapshot(user), client, socialProvider);
             if (challenge != null)
                 return challenge;
@@ -33,16 +29,28 @@ internal sealed class SessionIssuer(AuthDb db, TimeProvider clock, TenantSession
         return await CompleteAsync(user, client, user.TwoFactorEnabled, socialProvider: socialProvider);
     }
 
+    private string? DirectoryFor(string? provider) => provider == null ? null :
+        directories.Select(d => d.DirectoryFor(provider)).SingleOrDefault(id => id != null);
+
+    private async Task<bool> AssignedAsync(Guid userId, string? directory, CancellationToken ct)
+    {
+        var sources = db.Set<DirectoryUser>().Where(u => u.UserId == userId);
+        return directory == null ? !await sources.AnyAsync(ct) :
+            await db.ActiveAssignments.AnyAsync(u => u.UserId == userId && u.Directory == directory, ct);
+    }
+
     internal async Task<AuthResult<SignInOutcome>> CompleteAsync(User user, OperationContext client, bool verified,
         string[]? recoveryCodes = null, string? socialProvider = null)
     {
+        var directory = DirectoryFor(socialProvider);
+        if (!await AssignedAsync(user.Id, directory, client.Cancellation)) return new(403, null);
         var token = OpaqueToken.Generate();
         var now = clock.GetUtcNow();
         var expires = now.Add(policy.Current.Lifetime);
         var agent = client.UserAgent;
         var session = new Session
         {
-            SocialProvider = socialProvider,
+            Directory = directory, SocialProvider = socialProvider, SamlIndexHash = db.SamlIndexHash,
             TwoFactorVerified = verified,
             CreatedAt = now,
             LastSeenAt = now,

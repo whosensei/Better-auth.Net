@@ -38,3 +38,7 @@ For existing group data use `builder.Services.AddPermissions<ApplicationPermissi
 External access requires a resource resolver. Return a ResourceScope containing the actual tenant, subtype and owner ID. For supplier users, the matching group must include the supplier ID in its member array. For invited users, use the invitation scope ID. A missing scope denies external access. For record endpoints load ownership from trusted storage. For lists filter the database query by the same tenant and owner. See the supplier collection (`samples/Auth.Server/SupplierReports.cs`).
 
 Register more external subtypes with `builder.Services.Configure<ExternalUserOptions>(options => options.Types.Add("partner"))`. Public sign-up always creates an org user. Classification confers no grants on its own.
+
+## SCIM directory roles
+
+Configure [SCIM group permissions](/scim#scim-group-permissions) to add grants from active directory memberships. Use `DirectoryPermissionOptions.Tenants` to define exact role names, services, actions and external owners. Existing provider grants remain independent. Reconcile a host-owned permission table with the [transactional permission hook](/scim#transactional-host-permissions).

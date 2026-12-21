@@ -1,8 +1,13 @@
 # Auth .NET in-process services
 
+
 For [phone authentication](modules.md#phone-authentication), register `AddPhoneNumber` from Auth.Passwordless with an SMS sender. Use `IPhoneNumberService` for OTP verification, phone and password sign-in, recovery and number changes.
 
-Reference Auth.AspNetCore for dependency injection and SQL Server, plus the plugin packages you use. Auth.Abstractions contains the public contracts and has no dependency on ASP.NET Core or EF Core. The bundled host uses .NET 10 and the ASP.NET Core shared framework. Apply SQL Server migrations through EnterpriseLifecycle. [Preview 13 modules](modules.md) explains the four additional plugins and their host contracts.
+Configure [SCIM group permissions](modules.md#scim-group-permissions) to map trusted groups to service actions and reconcile host grants in the same SQL transaction. See [managed SCIM connections](modules.md#managed-scim-connections) for the SQL upgrade, administrator policy, scoped grants, credential rotation and retirement.
+
+See [enterprise onboarding](modules.md#enterprise-onboarding) for IEnterpriseService sign-in selection and callbacks, OIDC discovery, SAML metadata, IProviderManagement updates and transactional provisioning.
+
+Reference Auth.AspNetCore for dependency injection and SQL Server, plus the plugin packages you use. Auth.Abstractions contains the public contracts and has no dependency on ASP.NET Core or EF Core. The bundled host uses .NET 10 and the ASP.NET Core shared framework. Apply SQL Server migrations through SAML session indexing. For SCIM writes include the resource or PatchOp schema in `ScimRequest.Body`. The native service reports validation failures through `AuthResult.ErrorCode`. [Preview 13 modules](modules.md) explains the four additional plugins and their host contracts.
 
 ## Registration
 

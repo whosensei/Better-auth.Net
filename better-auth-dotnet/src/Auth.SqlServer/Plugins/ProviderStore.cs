@@ -26,7 +26,7 @@ internal sealed class ProviderStore(AuthDb db) : IProviderStore
 {
     public IReadOnlyList<StoredProvider> Providers => db.Providers;
 
-    public async Task<bool> SaveAsync(StoredProvider p, string? expected, CancellationToken ct)
+    public async Task<bool> SaveAsync(StoredProvider p, string? expected, int limit, CancellationToken ct)
     {
         if (expected != null)
             return await db.Set<ProviderRow>().Where(r => r.Id == p.Id && r.Challenge == expected)
@@ -34,10 +34,15 @@ internal sealed class ProviderStore(AuthDb db) : IProviderStore
                     .SetProperty(r => r.ProtectedSettings, p.ProtectedSettings)
                     .SetProperty(r => r.Challenge, p.Challenge).SetProperty(r => r.Deadline, p.Deadline)
                     .SetProperty(r => r.Verified, p.Verified), ct) == 1;
-        db.Add(new ProviderRow { TenantId = db.Current!.Id, Id = p.Id, Domain = p.Domain,
-            ProtectedSettings = p.ProtectedSettings, Deadline = p.Deadline, Challenge = p.Challenge });
-        await db.SaveChangesAsync(ct);
-        return true;
+        // Serialize competing inserts for this tenant, including pending challenges.
+        return await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO auth.SsoProviders (TenantId, Id, Domain, ProtectedSettings, Challenge, Deadline, Verified)
+            SELECT {db.Current!.Id}, {p.Id}, {p.Domain}, {p.ProtectedSettings}, {p.Challenge}, {p.Deadline}, {p.Verified}
+            WHERE (SELECT COUNT(*) FROM auth.SsoProviders WITH (UPDLOCK,HOLDLOCK)
+                   WHERE TenantId = {db.Current.Id}) < {limit}
+              AND NOT EXISTS (SELECT 1 FROM auth.SsoProviders WITH (UPDLOCK,HOLDLOCK)
+                              WHERE TenantId = {db.Current.Id} AND Id = {p.Id})
+            """, ct) == 1;
     }
 
     public async Task<bool> DeleteAsync(string id, string challenge, CancellationToken ct) =>
@@ -55,12 +60,20 @@ internal sealed class ProviderStore(AuthDb db) : IProviderStore
             """, ct) == 1;
     }
 
-    public async Task RevokeAsync(string policy, Guid owner, CancellationToken ct)
+    public void SetSessionIndex(string hash) => db.SamlIndexHash = hash;
+
+    public async Task RevokeAsync(string policy, Guid owner, CancellationToken ct, string[]? indexes = null)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        await db.TwoFactorStates.Where(t => t.UserId == owner && t.SocialProvider == policy)
-            .ExecuteUpdateAsync(s => s.SetProperty(t => t.ChallengeHash, (string?)null), ct);
-        await db.Sessions.Where(s => s.UserId == owner && s.SocialProvider == policy).ExecuteDeleteAsync(ct);
+        var challenges = db.TwoFactorStates.Where(t => t.UserId == owner && t.SocialProvider == policy);
+        var sessions = db.Sessions.Where(s => s.UserId == owner && s.SocialProvider == policy);
+        if (indexes is { Length: > 0 })
+        {
+            challenges = challenges.Where(t => t.SamlIndexHash == null || indexes.Contains(t.SamlIndexHash));
+            sessions = sessions.Where(s => s.SamlIndexHash == null || indexes.Contains(s.SamlIndexHash));
+        }
+        await challenges.ExecuteUpdateAsync(s => s.SetProperty(t => t.ChallengeHash, (string?)null), ct);
+        await sessions.ExecuteDeleteAsync(ct);
         await transaction.CommitAsync(ct);
     }
 }

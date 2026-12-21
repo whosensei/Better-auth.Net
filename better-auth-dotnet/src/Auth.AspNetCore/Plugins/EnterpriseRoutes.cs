@@ -12,6 +12,13 @@ internal static class EnterpriseRoutes
     {
         routes.MapPost("/sso/register", (ProviderRegistration input, IProviderManagement service, HttpContext http) =>
             service.RegisterAsync(input, http.RequestAborted).ToHttp(http));
+        routes.MapGet("/sso/providers/{id}", (string id, IProviderManagement service, HttpContext http) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            return service.GetAsync(id, http.RequestAborted).ToHttp(http);
+        });
+        routes.MapPatch("/sso/providers/{id}", (string id, ProviderUpdate update, IProviderManagement service, HttpContext http) =>
+            service.UpdateAsync(id, update, http.RequestAborted).ToHttp(http));
         routes.MapPost("/sso/verify-domain/{id}", (string id, IProviderManagement service, HttpContext http) =>
             service.VerifyAsync(id, http.RequestAborted).ToHttp(http));
         routes.MapPost("/sso/delete-provider/{id}", (string id, IProviderManagement service, HttpContext http) =>
@@ -20,9 +27,19 @@ internal static class EnterpriseRoutes
             service.ListAsync(domain, http.RequestAborted).ToHttp(http));
         routes.MapPost("/sign-in/sso", (EnterpriseRequest request, IEnterpriseService service, HttpContext http) =>
             service.BeginAsync(request, http.RequestAborted).ToHttp(http));
-        routes.MapGet("/sso/callback/{providerId}", (string providerId, string state, string code,
+        routes.MapGet("/sso/callback", (string state, string code, IEnterpriseService service, HttpContext http) =>
+            service.CompleteAsync(new("", state, code), http.RequestAborted).ToHttp(http));
+        routes.MapGet("/sso/callback/{providerId}", async (string providerId, string? state, string code,
             IEnterpriseService service, HttpContext http) =>
-            service.CompleteAsync(new(providerId, state, code), http.RequestAborted).ToHttp(http));
+        {
+            if (state != null)
+                return await service.CompleteAsync(new(providerId, state, code), http.RequestAborted).ToHttp(http);
+            if (code.Length is 0 or > 8192) return Results.BadRequest();
+            http.Response.Headers.CacheControl = "no-store";
+            http.Response.Headers["Referrer-Policy"] = "no-referrer";
+            var result = await service.InitiateAsync(providerId, http.RequestAborted);
+            return result.Value == null ? Results.StatusCode(result.StatusCode) : Results.Redirect(result.Value.AbsoluteUri);
+        });
         routes.MapGet("/sso/saml2/sp/metadata/{providerId}", async (string providerId, IEnterpriseService service, HttpContext http) =>
         {
             var result = await service.MetadataAsync(providerId, http.RequestAborted);

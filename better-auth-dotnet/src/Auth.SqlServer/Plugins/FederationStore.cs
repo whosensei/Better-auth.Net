@@ -9,11 +9,11 @@ using Auth.Core.Credentials;
 internal sealed class FederationStore(AuthDb db) : IFederationStore
 {
     private DbSet<FederationRequest> Requests => db.Set<FederationRequest>();
-    public async Task BeginAsync(string hash, string provider, string nonce, DateTimeOffset now, CancellationToken ct)
+    public async Task BeginAsync(string hash, string provider, string nonce, DateTimeOffset now, TimeSpan lifetime, CancellationToken ct)
     {
         await Requests.Where(r => r.ExpiresAt <= now).ExecuteDeleteAsync(ct);
         Requests.Add(new() { TenantId = db.Current!.Id, StateHash = hash, ProviderHash = provider,
-            Nonce = nonce, ExpiresAt = now.AddMinutes(5) });
+            Nonce = nonce, ExpiresAt = now.Add(lifetime) });
         await db.SaveChangesAsync(ct);
     }
 
@@ -27,12 +27,19 @@ internal sealed class FederationStore(AuthDb db) : IFederationStore
     public Task<Guid?> ResolveAsync(string provider, string subject, string? directory, CancellationToken ct)
     {
         if (directory != null)
-            return db.Set<DirectoryUser>().Where(u => u.Directory == directory && u.ExternalId == subject && u.Active)
+            return db.ActiveAssignments.Where(u => u.Directory == directory && u.ExternalId == subject)
                 .Select(u => (Guid?)u.UserId).SingleOrDefaultAsync(ct);
         var hash = OpaqueToken.Hash(subject);
         return db.Set<FederationIdentity>().Where(i => i.ProviderHash == provider && i.SubjectHash == hash)
             .Select(i => (Guid?)i.UserId).SingleOrDefaultAsync(ct);
     }
+
+    public Task<Guid?> ResolveDirectoryAsync(string directory, string subject, string email, CancellationToken ct) =>
+        db.ActiveAssignments.Where(u => u.Directory == directory && u.ExternalId == subject && u.Email == email)
+            .Select(u => (Guid?)u.UserId).SingleOrDefaultAsync(ct);
+
+    public Task<bool> HasBindingAsync(string provider, Guid owner, CancellationToken ct) =>
+        db.Set<FederationIdentity>().AnyAsync(i => i.ProviderHash == provider && i.UserId == owner, ct);
 
     public Task<bool> CanBindAsync(string provider, Guid owner, CancellationToken ct) =>
         db.Users.AnyAsync(u => u.Id == owner && u.CreatedByPlatformAdminId != null &&

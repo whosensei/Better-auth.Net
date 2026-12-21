@@ -32,7 +32,7 @@ public enum ProvisioningSource
 public sealed record ProvisioningRequest(Guid TenantId, ProvisioningSource Source, string Email, string Name,
     string? ProviderId = null, string? Subject = null, string? Issuer = null, string? Directory = null,
     DirectoryProfile? Profile = null, Guid? BoundUserId = null, bool Active = true,
-    IReadOnlyDictionary<string,string>? Attributes = null)
+    IReadOnlyDictionary<string,string>? Attributes = null, string? DirectoryExternalId = null)
 {
     /// <inheritdoc/>
     public override string ToString() => $"{Source} provisioning for tenant {TenantId}";

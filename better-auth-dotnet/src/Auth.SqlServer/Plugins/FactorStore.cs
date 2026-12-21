@@ -9,7 +9,13 @@ internal sealed class FactorStore(AuthDb db) : IFactorStore
         Snapshot(await db.TwoFactorStates.Include(s => s.User).SingleOrDefaultAsync(s => s.UserId == userId, cancellation));
 
     public async Task<FactorState?> LockChallengeAsync(string hash, CancellationToken cancellation) =>
-        Snapshot(await db.LockChallengeAsync(hash, cancellation));
+        SnapshotWithIndex(await db.LockChallengeAsync(hash, cancellation));
+
+    private FactorState? SnapshotWithIndex(TwoFactorState? row)
+    {
+        db.SamlIndexHash = row?.SamlIndexHash;
+        return Snapshot(row);
+    }
 
     private static FactorState? Snapshot(TwoFactorState? row) => row == null ? null : new(ProfileMapping.Snapshot(row.User))
     {
@@ -40,6 +46,11 @@ internal sealed class FactorStore(AuthDb db) : IFactorStore
             row = new TwoFactorState { TenantId = state.TenantId, UserId = state.UserId };
             db.TwoFactorStates.Add(row);
         }
+        if (row.ChallengeHash != state.ChallengeHash)
+            row.SamlIndexHash = state.SourceSessionId is { } source
+                ? await db.Sessions.Where(s => s.Id == source && s.UserId == state.UserId)
+                    .Select(s => s.SamlIndexHash).SingleOrDefaultAsync(cancellation)
+                : db.SamlIndexHash;
         db.Entry(row).CurrentValues.SetValues(state);
         if (enrollment.HasValue)
         {

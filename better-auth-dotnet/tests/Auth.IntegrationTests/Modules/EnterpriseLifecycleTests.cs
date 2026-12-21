@@ -17,11 +17,11 @@ namespace Auth.IntegrationTests;
 
 public sealed partial class ModuleTests
 {
-    private async Task<Guid> Authenticate(IServiceScope scope, string email)
+    private async Task<Guid> Authenticate(IServiceScope scope, string email, string slug = "one")
     {
         var mail = scope.ServiceProvider.GetRequiredService<IPasswordlessService>();
         (await mail.SendAsync(new(email), Ct)).StatusCode.ShouldBe(200);
-        var result = await mail.SignInAsync(new(email, fixture.Inbox.Latest("one", email, CredentialPurpose.SignInOtp)), false, Ct);
+        var result = await mail.SignInAsync(new(email, fixture.Inbox.Latest(slug, email, CredentialPurpose.SignInOtp)), false, Ct);
         return result.Value!.User!.Id;
     }
 
@@ -64,12 +64,21 @@ public sealed partial class ModuleTests
         var enterprise = scope.ServiceProvider.GetRequiredService<IEnterpriseService>();
         var input = new ProviderRegistration("new-id", "example.test", "https://accounts.google.com", "google-test",
             new("https://id.test/login"), new("https://one.example.test/api/auth/sso/callback/new-id"),
-            new("https://id.test/token"), new("https://id.test/keys"), "fixture-secret", AllowRegistration: true);
+            new("https://id.test/token"), new("https://id.test/keys"), "fixture-secret", AllowRegistration: true,
+            Mapping: new("mailbox", "department", "confirmed"), OidcOptions: new(["openid", "email", "staff"]));
         (await management.RegisterAsync(input, Ct)).StatusCode.ShouldBe(401);
         var actor = await Authenticate(scope, "operator@example.test");
         (await management.RegisterAsync(input, Ct)).StatusCode.ShouldBe(403);
         fixture.Manager = actor;
         (await management.RegisterAsync(input with { Domain = "invalid" }, Ct)).StatusCode.ShouldBe(400);
+        foreach (var invalid in new[] { input with { OidcOptions = new(["email"]) },
+            input with { OidcOptions = new(["openid", "bad scope"]) },
+            input with { OidcOptions = new(TokenAuthentication: "unknown") },
+            input with { OidcOptions = new(UserInfo: new("http://id.test/userinfo")) },
+            input with { Mapping = new(DirectoryExternalId: "employee") }, input with { Mapping = new(Email: "") },
+            input with { Mapping = new(Email: "other") },
+            input with { NameIdFormat = "urn:invalid" } })
+            (await management.RegisterAsync(invalid, Ct)).StatusCode.ShouldBe(400);
         var old = (await management.RegisterAsync(input, Ct)).Value!;
         var proof = (await management.RegisterAsync(input, Ct)).Value!;
         proof.Host.ShouldBe("_better-auth-token-new-id.example.test");
@@ -78,7 +87,8 @@ public sealed partial class ModuleTests
         (await enterprise.BeginAsync(new(input.Id), Ct)).StatusCode.ShouldBe(404);
         fixture.TxtRecords = [proof.Value];
         (await management.VerifyAsync(input.Id, Ct)).StatusCode.ShouldBe(200);
-        (await Login("dynamic@example.test", provider: input.Id)).StatusCode.ShouldBe(200);
+        (await Login("dynamic@example.test", "unconfirmed", input.Id)).StatusCode.ShouldBe(401);
+        (await Login("dynamic@example.test", "mismatch", input.Id)).Value!.User!.Name.ShouldBe("Engineering");
         using var other = Scope("two");
         (await other.ServiceProvider.GetRequiredService<IEnterpriseService>().BeginAsync(new(input.Id), Ct)).StatusCode.ShouldBe(404);
         (await management.DeleteAsync(input.Id, Ct)).StatusCode.ShouldBe(200);
@@ -93,11 +103,11 @@ public sealed partial class ModuleTests
         const string extension = "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User";
         var request = new ScimRequest(Secret + "one", "Users", "GET");
         var boss = await scim.ExecuteAsync(request with { Method = "POST",
-            Body = JsonSerializer.SerializeToElement(new { userName = "boss@example.test" }) }, Ct);
+            Body = JsonSerializer.SerializeToElement(new { schemas = new[] { UserSchema }, userName = "boss@example.test" }) }, Ct);
         var manager = boss.Value!.Value.GetProperty("id").GetGuid();
         var body = new Dictionary<string,object>
         {
-            ["userName"] = "employee@example.test", ["title"] = "Engineer", ["locale"] = "en",
+            ["schemas"] = new[] { UserSchema, extension }, ["userName"] = "employee@example.test", ["title"] = "Engineer", ["locale"] = "en",
             ["userType"] = "employee", ["preferredLanguage"] = "en", ["timezone"] = "Asia/Kolkata",
             [extension] = new { employeeNumber = "42", costCenter = "Dev", organization = "HQ", division = "A",
                 department = "Platform", manager = new { value = manager } }
@@ -110,7 +120,7 @@ public sealed partial class ModuleTests
         var row = page.GetProperty("Resources").EnumerateArray().Single();
         row.GetProperty(extension).GetProperty("employeeNumber").GetString().ShouldBe("42");
         row.TryGetProperty("title", out _).ShouldBeFalse();
-        var patch = JsonSerializer.SerializeToElement(new { Operations = new[] {
+        var patch = JsonSerializer.SerializeToElement(new { schemas = new[] { PatchSchema }, Operations = new[] {
             new { op = "replace", path = extension + ":department", value = "Operations" } } });
         (await scim.ExecuteAsync(request with { Method = "PATCH", Id = id, Body = patch }, Ct)).StatusCode.ShouldBe(200);
         (await scim.ExecuteAsync(query, Ct)).Value!.Value.GetProperty("totalResults").GetInt32().ShouldBe(0);

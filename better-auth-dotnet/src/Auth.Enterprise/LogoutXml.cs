@@ -22,14 +22,15 @@ internal static class LogoutXml
     }
 
     internal static SamlPost Sign(EnterpriseProvider p, X509Certificate2 certificate, string relay, DateTimeOffset now,
-        string id, XElement? name, string? reply = null)
+        string id, XElement? name, string? reply = null, string? index = null)
     {
         var root = new XElement(Protocol + (reply == null ? "LogoutRequest" : "LogoutResponse"),
             new XAttribute("ID", id), new XAttribute("Destination", p.Logout!.AbsoluteUri),
             new XAttribute("IssueInstant", now.UtcDateTime), new XAttribute("Version", "2.0"),
             reply == null ? null : new XAttribute("InResponseTo", reply),
             new XElement(Assertion + "Issuer", p.Audience),
-            name ?? new XElement(Protocol + "Status", new XElement(Protocol + "StatusCode", new XAttribute("Value", Success))));
+            name ?? new XElement(Protocol + "Status", new XElement(Protocol + "StatusCode", new XAttribute("Value", Success))),
+            index == null ? null : new XElement(Protocol + "SessionIndex", index));
         var doc = Document(root);
         using var key = certificate.GetRSAPrivateKey() ?? throw new CryptographicException();
         var signed = new SignedXml(doc) { SigningKey = key };
@@ -54,8 +55,9 @@ internal static class LogoutXml
             root.Name != Protocol + "LogoutRequest" && root.Name != Protocol + "LogoutResponse" ||
             root.Elements(Assertion + "Issuer").Single().Value != p.Issuer ||
             (string?)root.Attribute("Version") != "2.0" || (string?)root.Attribute("Destination") != SamlLogout.Endpoint(p) ||
-            (DateTimeOffset?)root.Attribute("IssueInstant") is not { } issued || issued < now.AddMinutes(-5) || issued > now.AddSeconds(30) ||
-            (DateTimeOffset?)root.Attribute("NotOnOrAfter") <= now) return null;
+            (DateTimeOffset?)root.Attribute("IssueInstant") is not { } issued || issued < now - p.Lifetime - p.Skew ||
+            issued > now + (p.SamlOptions?.ClockSkew ?? TimeSpan.FromSeconds(30)) ||
+            (DateTimeOffset?)root.Attribute("NotOnOrAfter") <= now - p.Skew) return null;
         var info = root.Elements(ds + "Signature").Single().Elements(ds + "SignedInfo").Single();
         var reference = info.Elements(ds + "Reference").Single();
         if ((string?)reference.Attribute("URI") != "#" + id ||
@@ -67,9 +69,13 @@ internal static class LogoutXml
         var doc = Document(root);
         var signed = new SignedXml(doc);
         signed.LoadXml((XmlElement)doc.GetElementsByTagName("Signature", ds.NamespaceName)[0]!);
-        using var certificate = X509Certificate2.CreateFromPem(p.SigningCertificatePem);
-        if (certificate.NotBefore.ToUniversalTime() > now.UtcDateTime || certificate.NotAfter.ToUniversalTime() < now.UtcDateTime)
-            return null;
-        return signed.CheckSignature(certificate, true) ? root : null;
+        foreach (var pem in p.Certificates)
+        {
+            using var certificate = X509Certificate2.CreateFromPem(pem);
+            if (certificate.NotBefore.ToUniversalTime() <= now.UtcDateTime &&
+                certificate.NotAfter.ToUniversalTime() >= now.UtcDateTime && signed.CheckSignature(certificate, true))
+                return root;
+        }
+        return null;
     }
 }

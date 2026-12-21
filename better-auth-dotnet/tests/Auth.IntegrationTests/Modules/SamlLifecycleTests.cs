@@ -47,17 +47,18 @@ public sealed partial class ModuleTests
         return Convert.ToBase64String(Encoding.UTF8.GetBytes(root.ToString()));
     }
 
-    private static string SignedLogout(string? requestId)
+    private string SignedLogout(string? requestId, string? index = null)
     {
         var message = requestId == null ? "LogoutRequest" : "LogoutResponse";
         var id = "_" + Guid.NewGuid().ToString("N");
         var body = requestId == null ? "<s:NameID>staff</s:NameID>" :
             "<p:Status><p:StatusCode Value=\"urn:oasis:names:tc:SAML:2.0:status:Success\"/></p:Status>";
+        if (index != null) body += $"<p:SessionIndex>{index}</p:SessionIndex>";
         var reply = requestId == null ? "" : $"InResponseTo=\"{requestId}\"";
         var doc = new XmlDocument { PreserveWhitespace = true, XmlResolver = null };
         doc.LoadXml($"""
             <p:{message} xmlns:p="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:s="urn:oasis:names:tc:SAML:2.0:assertion"
-              Destination="https://one.example.test/api/auth/sso/saml2/slo/saml" Version="2.0" ID="{id}" IssueInstant="{DateTime.UtcNow:O}" {reply}>
+              Destination="https://one.example.test/api/auth/sso/saml2/slo/saml" Version="2.0" ID="{id}" IssueInstant="{fixture.Now.UtcDateTime:O}" {reply}>
               <s:Issuer>https://id.test</s:Issuer>{body}
             </p:{message}>
             """);
@@ -89,13 +90,32 @@ public sealed partial class ModuleTests
         outgoing.Field.ShouldBe("SAMLRequest");
         (await sessions.GetSessionAsync(Ct)).Value.ShouldBeNull();
         var xml = System.Xml.Linq.XElement.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(outgoing.Message)));
+        xml.Elements().Single(e => e.Name.LocalName == "SessionIndex").Value.ShouldBe("staff-session");
         var reply = SignedLogout(xml.Attribute("ID")!.Value);
         (await logout.ReceiveAsync("saml", reply, outgoing.RelayState, Ct)).StatusCode.ShouldBe(204);
         (await logout.ReceiveAsync("saml", reply, outgoing.RelayState, Ct)).StatusCode.ShouldBe(401);
         (await login.CompleteAsync(Callback(), Ct)).StatusCode.ShouldBe(200);
-        var request = SignedLogout(null);
+        (await logout.ReceiveAsync("saml", SignedLogout(null, "other"), "return", Ct)).StatusCode.ShouldBe(200);
+        (await sessions.GetSessionAsync(Ct)).Value.ShouldNotBeNull();
+        var request = SignedLogout(null, "staff-session");
         (await logout.ReceiveAsync("saml", request, "return", Ct)).Value!.Field.ShouldBe("SAMLResponse");
         (await sessions.GetSessionAsync(Ct)).Value.ShouldBeNull();
         (await logout.ReceiveAsync("saml", request, "return", Ct)).StatusCode.ShouldBe(401);
+        (await login.CompleteAsync(Callback(), Ct)).StatusCode.ShouldBe(200);
+        (await logout.ReceiveAsync("saml", SignedLogout(null), "return", Ct)).StatusCode.ShouldBe(200);
+        (await sessions.GetSessionAsync(Ct)).Value.ShouldBeNull();
+
+        fixture.RequireFactorForOne = true;
+        try
+        {
+            var challenge = (await login.CompleteAsync(Callback(), Ct)).Value.ShouldNotBeNull();
+            challenge.TwoFactorRequired.ShouldBeTrue();
+            var code = new OtpNet.Totp(OtpNet.Base32Encoding.ToBytes(challenge.Secret!)).ComputeTotp(fixture.Now.UtcDateTime);
+            (await logout.ReceiveAsync("saml", SignedLogout(null, "staff-session"), "return", Ct)).StatusCode.ShouldBe(200);
+            var factor = scope.ServiceProvider.GetRequiredService<ITwoFactorService>();
+            (await factor.VerifyAsync(new(challenge.Challenge, code), Ct)).StatusCode.ShouldBe(401);
+            (await sessions.GetSessionAsync(Ct)).Value.ShouldBeNull();
+        }
+        finally { fixture.RequireFactorForOne = false; }
     }
 }

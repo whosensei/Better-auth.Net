@@ -1,11 +1,10 @@
 namespace Auth.Scim;
 
 using System.Text.Json;
+using static ScimSchema;
 
 internal static class ScimJson
 {
-    private const string Core = "urn:ietf:params:scim:schemas:core:2.0:";
-    private const string Messages = "urn:ietf:params:scim:api:messages:2.0:";
     internal static JsonElement Render(DirectoryEntry e, ScimRequest request)
     {
         var type = e.UserName == null ? "Group" : "User";
@@ -21,7 +20,7 @@ internal static class ScimJson
             if (e.Profile != null) ScimFields.Add(fields, e.Profile);
             fields["userName"] = e.UserName;
             fields["active"] = e.Active;
-            fields["emails"] = new[] { new { value = e.UserName, primary = true } };
+            MultiValues.Add(fields, e);
         }
         ScimFields.Project(fields, request);
         return JsonSerializer.SerializeToElement(fields);
@@ -32,6 +31,26 @@ internal static class ScimJson
         var rows = entries.ToArray();
         return new(200, JsonSerializer.SerializeToElement(new { schemas = new[] { Messages + "ListResponse" },
             totalResults = total, startIndex = start, itemsPerPage = rows.Length, Resources = rows }));
+    }
+
+    private static IEnumerable<object> Schema(string resource)
+    {
+        string[] fields = resource == "User" ?
+            [.. ScimFields.UserFields, .. MultiValues.Fields.Keys] :
+            ["displayName", "members"];
+        foreach (var field in fields)
+        {
+            string[]? children = field switch
+            {
+                "name" => ScimFields.Name, "members" => ["value", "type"], _ => MultiValues.Fields.GetValueOrDefault(field)
+            };
+            if (children == null)
+                yield return new { name = field, type = field == "active" ? "boolean" : "string", multiValued = false, mutability = "readWrite",
+                    required = field == (resource == "User" ? "userName" : "displayName") };
+            else yield return new { name = field, type = "complex", multiValued = field != "name", required = false, mutability = "readWrite",
+                subAttributes = children.Select(name => new { name, type = name == "primary" ? "boolean" : "string",
+                    multiValued = false, mutability = field == "members" ? "immutable" : "readWrite", required = name == "value" }) };
+        }
     }
 
     internal static AuthResult<JsonElement?> Discover(string resource, string? id)
@@ -48,15 +67,14 @@ internal static class ScimJson
                 endpoint = "/" + name + "s", schema = Core + name, schemaExtensions = name == "User" ?
                     new[] { new { schema = ScimFields.Enterprise, required = false } } : [] })
             : JsonSerializer.SerializeToElement(new { schemas = new[] { Core + "Schema" }, id = Core + name, name,
-                attributes = (name == "User" ? new[] { "userName", "displayName", "active", "emails", "name", "title", "locale", "preferredLanguage", "userType", "timezone" } : ["displayName", "members"])
-                    .Select(field => new { name = field, type = field == "active" ? "boolean" :
-                        field is "members" or "emails" or "name" ? "complex" : "string", multiValued = field is "members" or "emails",
-                        required = field == (name == "User" ? "userName" : "displayName") }) })).ToArray();
+                attributes = Schema(name) })).ToArray();
         if (resource == "schemas") rows = [.. rows, JsonSerializer.SerializeToElement(new
         {
             schemas = new[] { Core + "Schema" }, id = ScimFields.Enterprise, name = "EnterpriseUser",
-            attributes = ScimFields.Extension.Select(field => new { name = field,
-                type = field == "manager" ? "complex" : "string", multiValued = false, required = false })
+            attributes = ScimFields.Extension.Select(field => field == "manager" ?
+                (object)new { name = field, type = "complex", multiValued = false, required = false, mutability = "readWrite",
+                    subAttributes = new[] { new { name = "value", type = "string", multiValued = false, required = true, mutability = "readWrite" } } } :
+                new { name = field, type = "string", multiValued = false, required = false, mutability = "readWrite" })
         })];
         if (id == null) return List(rows, rows.Length, 1);
         return rows.FirstOrDefault(x => x.GetProperty("id").GetString() == id) is { ValueKind: JsonValueKind.Object } row

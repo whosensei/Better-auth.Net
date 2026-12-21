@@ -6,12 +6,17 @@ public sealed partial class AuthDb
 {
     private void ConfigureDirectory(ModelBuilder model)
     {
+        ConfigureScimConnections(model);
         const string ordinal = "Latin1_General_100_BIN2";
         var user = model.Entity<DirectoryUser>();
         user.ToTable("ScimUsers").HasKey(x => new { x.TenantId, x.Directory, x.UserId });
         user.HasQueryFilter(x => x.TenantId == TenantId);
         user.HasOne(x => x.User).WithMany().HasForeignKey(x => new { x.TenantId, x.UserId });
-        user.HasIndex(x => new { x.TenantId, x.UserId }).IsUnique();
+        user.HasIndex(x => new { x.TenantId, x.UserId }).IsUnique().HasFilter("[ManagesProfile] = 1");
+        user.Property(x => x.Email).HasMaxLength(254).UseCollation("Latin1_General_100_CI_AS");
+        user.Property(x => x.DisplayName).HasMaxLength(200);
+        user.HasIndex(x => new { x.TenantId, x.Directory, x.Email }).IsUnique();
+        user.ToTable(t => t.HasCheckConstraint("CK_ScimUsers_DeletedInactive", "[Deleted] = 0 OR [Active] = 0"));
         user.Property(x => x.Directory).HasMaxLength(64).UseCollation(ordinal);
         user.Property(x => x.ExternalId).HasMaxLength(256).UseCollation(ordinal);
         user.HasIndex(x => new { x.TenantId, x.Directory, x.ExternalId }).IsUnique().HasFilter("[ExternalId] IS NOT NULL");

@@ -14,6 +14,7 @@ internal sealed class TwoFactorState : ITenantRow
 
     // Only the latest challenge for this tenant identity may complete.
     public string? ChallengeHash { get; set; }
+    public string? SamlIndexHash { get; set; }
     public string? SocialProvider { get; set; }
     public string? Operation { get; set; }
     public Guid CredentialVersion { get; set; }

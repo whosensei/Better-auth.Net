@@ -1,6 +1,11 @@
 # Auth .NET preview
 
+
 For [phone authentication](docs/modules.md#phone-authentication), register `AddPhoneNumber` from Auth.Passwordless with an SMS sender. Use `IPhoneNumberService` for OTP verification, phone and password sign-in, recovery and number changes.
+
+Configure [SCIM group permissions](docs/modules.md#scim-group-permissions) to map trusted groups to service actions and reconcile host grants in the same SQL transaction. See [managed SCIM connections](docs/modules.md#managed-scim-connections) for the SQL upgrade, administrator policy, scoped grants, credential rotation and retirement.
+
+See [enterprise onboarding](docs/modules.md#enterprise-onboarding) for IEnterpriseService sign-in selection and callbacks, OIDC discovery, SAML metadata, IProviderManagement updates and transactional provisioning.
 
 Embed tenant-scoped authentication in a .NET 10 application backed by SQL Server. The host selects the plugins, exposes routes and enforces access to its business data.
 
@@ -11,7 +16,7 @@ Embed tenant-scoped authentication in a .NET 10 application backed by SQL Server
 
 For the searchable site, run `npx mint dev` from `better-auth-dotnet/mintlify` using Node.js 22. Run `npx mint validate` and `npx mint broken-links` there after editing.
 
-Apply migrations through **EnterpriseLifecycle**. See [passwordless, API keys, federation and SCIM](docs/modules.md) for registration, trust configuration and current limits. See [authentication history and linked accounts](docs/audit.md) for the administrator dashboard API, captured events and deployment considerations.
+Apply migrations through SAML session indexing. SCIM clients must now [declare write schemas](docs/modules.md#required-write-schemas) for POST, PUT and PATCH. See [passwordless, API keys, federation and SCIM](docs/modules.md) for registration, [tenant provider mapping](docs/modules.md#tenant-provider-mapping), trust configuration and current limits. See [authentication history and linked accounts](docs/audit.md) for the administrator dashboard API, captured events and deployment considerations.
 
 See [host provisioning hooks](docs/provisioning.md) for resolving enterprise identities, validating HR data before account creation and writing application records in the same transaction.
 

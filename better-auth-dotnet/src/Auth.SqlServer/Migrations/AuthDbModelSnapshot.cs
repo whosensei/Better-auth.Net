@@ -237,6 +237,9 @@ namespace Auth.SqlServer.Migrations
                     b.Property<bool>("Active")
                         .HasColumnType("bit");
 
+                    b.Property<string>("AttributesJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("CostCenter")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
@@ -244,13 +247,30 @@ namespace Auth.SqlServer.Migrations
                     b.Property<DateTimeOffset>("Created")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<bool>("CreatedAccount")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Department")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<string>("Division")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)")
+                        .UseCollation("Latin1_General_100_CI_AS");
 
                     b.Property<string>("EmployeeNumber")
                         .HasMaxLength(256)
@@ -275,6 +295,9 @@ namespace Auth.SqlServer.Migrations
 
                     b.Property<Guid?>("Manager")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("ManagesProfile")
+                        .HasColumnType("bit");
 
                     b.Property<DateTimeOffset>("Modified")
                         .HasColumnType("datetimeoffset");
@@ -308,6 +331,10 @@ namespace Auth.SqlServer.Migrations
                     b.HasKey("TenantId", "Directory", "UserId");
 
                     b.HasIndex("TenantId", "UserId")
+                        .IsUnique()
+                        .HasFilter("[ManagesProfile] = 1");
+
+                    b.HasIndex("TenantId", "Directory", "Email")
                         .IsUnique();
 
                     b.HasIndex("TenantId", "Directory", "ExternalId")
@@ -316,7 +343,10 @@ namespace Auth.SqlServer.Migrations
 
                     b.HasIndex("TenantId", "Directory", "Manager");
 
-                    b.ToTable("ScimUsers", "auth");
+                    b.ToTable("ScimUsers", "auth", t =>
+                        {
+                            t.HasCheckConstraint("CK_ScimUsers_DeletedInactive", "[Deleted] = 0 OR [Active] = 0");
+                        });
                 });
 
             modelBuilder.Entity("Auth.SqlServer.EmailProof", b =>
@@ -583,6 +613,139 @@ namespace Auth.SqlServer.Migrations
                     b.ToTable("SamlReplays", "auth");
                 });
 
+            modelBuilder.Entity("Auth.SqlServer.ScimConnectionRow", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<DateTimeOffset?>("Completed")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("Disabled")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Domain")
+                        .IsRequired()
+                        .HasMaxLength(253)
+                        .HasColumnType("nvarchar(253)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "RequestId")
+                        .IsUnique();
+
+                    b.ToTable("ScimConnections", "auth", t =>
+                        {
+                            t.HasCheckConstraint("CK_ScimConnections_Complete", "[Completed] IS NULL OR [Disabled] IS NOT NULL");
+                        });
+                });
+
+            modelBuilder.Entity("Auth.SqlServer.ScimCredentialRow", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("Directory")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<DateTimeOffset>("Expires")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("LastUsed")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("Revoked")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Scopes")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(128)");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "Digest")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "Directory", "Expires");
+
+                    b.ToTable("ScimCredentials", "auth", t =>
+                        {
+                            t.HasCheckConstraint("CK_ScimCredentials_Expiry", "[Expires] > [Created]");
+                        });
+                });
+
+            modelBuilder.Entity("Auth.SqlServer.ScimEventRow", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Sequence"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid>("Actor")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("Credential")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Directory")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.HasKey("TenantId", "Sequence");
+
+                    b.HasIndex("TenantId", "Directory", "Sequence");
+
+                    b.ToTable("ScimConnectionEvents", "auth");
+                });
+
             modelBuilder.Entity("Auth.SqlServer.SecurityCounter", b =>
                 {
                     b.Property<string>("Scope")
@@ -627,6 +790,11 @@ namespace Auth.SqlServer.Migrations
                     b.Property<Guid>("CredentialVersion")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Directory")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
                     b.Property<DateTimeOffset>("ExpiresAt")
                         .HasColumnType("datetimeoffset");
 
@@ -649,6 +817,10 @@ namespace Auth.SqlServer.Migrations
                         .HasMaxLength(64)
                         .IsUnicode(false)
                         .HasColumnType("varchar(64)");
+
+                    b.Property<string>("SamlIndexHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<string>("SocialProvider")
                         .HasMaxLength(64)
@@ -953,6 +1125,10 @@ namespace Auth.SqlServer.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("SamlIndexHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<string>("SocialProvider")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
@@ -1025,6 +1201,10 @@ namespace Auth.SqlServer.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PhoneNumber")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
                     b.Property<DateTimeOffset?>("SuspendedUntil")
                         .HasColumnType("datetimeoffset");
 
@@ -1041,6 +1221,10 @@ namespace Auth.SqlServer.Migrations
 
                     b.HasIndex("TenantId", "Email")
                         .IsUnique();
+
+                    b.HasIndex("TenantId", "PhoneNumber")
+                        .IsUnique()
+                        .HasFilter("[PhoneNumber] IS NOT NULL");
 
                     b.ToTable("Users", "auth");
                 });
@@ -1183,6 +1367,33 @@ namespace Auth.SqlServer.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Auth.SqlServer.ScimConnectionRow", b =>
+                {
+                    b.HasOne("Auth.SqlServer.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Auth.SqlServer.ScimCredentialRow", b =>
+                {
+                    b.HasOne("Auth.SqlServer.ScimConnectionRow", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "Directory")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Auth.SqlServer.ScimEventRow", b =>
+                {
+                    b.HasOne("Auth.SqlServer.ScimConnectionRow", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "Directory")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Auth.SqlServer.Session", b =>
                 {
                     b.HasOne("Auth.SqlServer.User", "User")
@@ -1193,10 +1404,6 @@ namespace Auth.SqlServer.Migrations
 
                     b.Navigation("User");
                 });
-                    b.Property<string>("PhoneNumber")
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
-
 
             modelBuilder.Entity("Auth.SqlServer.SocialAccount", b =>
                 {
@@ -1214,10 +1421,6 @@ namespace Auth.SqlServer.Migrations
                     b.HasOne("Auth.SqlServer.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
-                    b.HasIndex("TenantId", "PhoneNumber")
-                        .IsUnique()
-                        .HasFilter("[PhoneNumber] IS NOT NULL");
-
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

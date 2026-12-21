@@ -51,7 +51,8 @@ internal sealed class ApiKeyStore(AuthDb db) : IApiKeyStore
             WHERE TenantId = {db.Current!.Id} AND KeyHash = {hash}
             """).Include(k => k.User).SingleOrDefaultAsync(ct);
         if (row == null || !row.Enabled || row.User?.SuspendedUntil > now || row.ExpiresAt <= now ||
-            await db.Set<DirectoryUser>().AnyAsync(u => u.UserId == row.UserId && !u.Active, ct)) return new(401, null);
+            await db.Set<DirectoryUser>().AnyAsync(u => u.UserId == row.UserId, ct) &&
+            !await db.ActiveAssignments.AnyAsync(u => u.UserId == row.UserId, ct)) return new(401, null);
         if (resolve(Info(row)) is not { } budget) return new(401, null);
         var (limit, window, refillSeconds, refillAmount) = budget;
         if (row.Remaining.HasValue && refillSeconds is > 0 && refillAmount is > 0 &&

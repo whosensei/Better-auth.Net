@@ -1,6 +1,11 @@
 # Embed Auth in another ASP.NET Core host
 
+
 For [phone authentication](modules.md#phone-authentication), register `AddPhoneNumber` from Auth.Passwordless with an SMS sender. Use `IPhoneNumberService` for OTP verification, phone and password sign-in, recovery and number changes.
+
+Configure [SCIM group permissions](modules.md#scim-group-permissions) to map trusted groups to service actions and reconcile host grants in the same SQL transaction. See [managed SCIM connections](modules.md#managed-scim-connections) for the SQL upgrade, administrator policy, scoped grants, credential rotation and retirement.
+
+See [enterprise onboarding](modules.md#enterprise-onboarding) for IEnterpriseService sign-in selection and callbacks, OIDC discovery, SAML metadata, IProviderManagement updates and transactional provisioning.
 
 This walkthrough uses a .NET 10 web app, SQL Server, tenant cookie sessions and the optional Auth.Security plugin. The [sample server](../samples/Auth.Server/Program.cs) handles first-time administration. Your app serves tenant routes and a protected `GET /account`. Both use the same development database and parent domain.
 
@@ -80,7 +85,7 @@ export ConnectionStrings__Auth="${AUTH_SQL_CONNECTION:?Set a development SQL con
 dotnet ef database update --project src/Auth.SqlServer --startup-project samples/Auth.Server
 ```
 
-AuthDb uses `auth.__EFMigrationsHistory`. Preview 13 includes migrations through EnterpriseLifecycle. Review migration SQL before deploying to an existing database. Your business schema and migrations remain host-owned.
+AuthDb uses `auth.__EFMigrationsHistory`. Preview 13 includes migrations through SAML session indexing. Back up before upgrading. DirectoryAttributes adds nullable JSON storage on each SCIM User row. Existing rows continue to expose the canonical mailbox until contact data is supplied. Downgrading drops the additional attributes. The earlier DirectoryLifecycle migration copies existing SCIM profiles and attributes provider sessions to the previously exclusive directory. Admin-created accounts keep host profile ownership. Resolve multiple sources and retained deletions before any downgrade to the single-directory schema. Review migration SQL before deploying to an existing database. Your business schema and migrations remain host-owned.
 
 ## 4. Provision one tenant
 

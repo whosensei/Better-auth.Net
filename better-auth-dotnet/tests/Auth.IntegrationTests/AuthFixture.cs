@@ -27,6 +27,7 @@ public sealed class AuthFixture : IAsyncLifetime
     }
 
     public DateTimeOffset Now => clock.Now;
+    internal TestSigningKeys SigningKeys { get; } = new();
     internal bool DisableSocial { get; set; }
     internal TwoFactorPolicy? FactorPolicyForOne { get; set; }
     internal bool RequireFactorForOne { get; set; }
@@ -79,18 +80,24 @@ public sealed class AuthFixture : IAsyncLifetime
                     o.Authorize = (_, _, scopes) => scopes.All(s => s == "read");
                     o.ForTenant = (_, slug) => slug == "two" ? new(MaxQuota: 1, RefillSeconds: 60, RefillAmount: 1) : new(Requests: 2);
                 });
-                services.AddScim(o => o.ForTenant = (_, slug) =>
-                    [new("staff", "example.test", OpaqueToken.Hash(ModuleTests.Secret + slug))]);
+                services.AddScim(o =>
+                {
+                    o.ForTenant = (_, slug) => [new("staff", "example.test", OpaqueToken.Hash(ModuleTests.Secret + slug))];
+                    o.CanManage = (_, user) => user == Manager;
+                    o.ApproveDomain = (_, domain) => domain == "example.test";
+                });
                 services.AddEnterprise(o =>
                 {
                     o.ForTenant = (_, slug) => ModuleTests.Providers(slug);
                     o.CanManage = (_, user) => user == Manager;
-                    o.Approve = (_, p) => p.Domain == "example.test" && p.Login.Host == "id.test";
+                    o.Approve = (_, p) => p.Domain == "example.test" && p.Login?.Host == "id.test";
+                    o.AllowDiscovery = (_, issuer) => issuer.AbsoluteUri == "https://accounts.google.com/";
+                    o.ProviderLimit = _ => 1;
                     o.ResolveTxt = (_, _) => Task.FromResult(TxtRecords);
                     o.Certificate = (_, _) => ModuleTests.Certificate;
                 });
                 services.AddHttpClient(EnterpriseExtensions.HttpClientName)
-                    .ConfigurePrimaryHttpMessageHandler(() => new TestProvider());
+                    .ConfigurePrimaryHttpMessageHandler(() => new TestProvider(SigningKeys));
                 services.AddTwoFactor(options => options.ForTenant = (_, slug) =>
                     slug == "one" && FactorPolicyForOne != null ? FactorPolicyForOne : new TwoFactorPolicy
                 {

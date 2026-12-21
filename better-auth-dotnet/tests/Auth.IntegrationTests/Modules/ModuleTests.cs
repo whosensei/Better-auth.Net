@@ -30,6 +30,7 @@ public sealed partial class ModuleTests(AuthFixture fixture) : IClassFixture<Aut
             new(new("https://id.test/token"), new("https://id.test/keys"), "fixture-secret"), AllowRegistration: true);
         return [oidc, oidc with { Id = "existing", AllowRegistration = false, AllowFirstLoginBinding = slug is "one" or "closed",
             Callback = new($"https://{slug}.example.test/api/auth/sso/callback/existing") },
+            oidc with { Id = "branch", Directory = "branch", Callback = new($"https://{slug}.example.test/api/auth/sso/callback/branch") },
             oidc with { Id = "managed", AllowFirstLoginBinding = true, Directory = "staff", Callback = new($"https://{slug}.example.test/api/auth/sso/callback/managed") },
             new("saml", "example.test", "https://id.test", "https://sp.test", new("https://id.test/login"),
                 new($"https://{slug}.example.test/api/auth/sso/saml2/sp/acs/saml"),

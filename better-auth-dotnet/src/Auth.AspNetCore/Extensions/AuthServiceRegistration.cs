@@ -24,7 +24,11 @@ internal static class AuthServiceRegistration
         services.AddScoped<IApiKeyStore, ApiKeyStore>();
         services.AddScoped<IProviderStore, ProviderStore>();
         services.AddScoped<IFederationStore, FederationStore>();
-        services.AddScoped<IDirectoryStore, DirectoryStore>();
+        services.AddScoped<DirectoryRoles>();
+        services.AddScoped<Auth.Core.Users.IDirectoryRoleReader>(s => s.GetRequiredService<DirectoryRoles>());
+        services.AddScoped<DirectoryStore>();
+        services.AddScoped<IDirectoryStore>(s => s.GetRequiredService<DirectoryStore>());
+        services.AddScoped<IScimConnectionStore>(s => s.GetRequiredService<DirectoryStore>());
         services.AddScoped(typeof(PluginHandler<>));
         services.AddScoped<IPluginTenant, PluginTenant>();
         services.AddScoped<IPluginTransactions, PluginTransactions>();

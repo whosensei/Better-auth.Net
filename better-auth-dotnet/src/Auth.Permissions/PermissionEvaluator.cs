@@ -1,8 +1,11 @@
 using Auth.Core.Users;
+using Microsoft.Extensions.Options;
+
 namespace Auth.Permissions;
 
 /// <summary>Combines current group grants with tenant and external resource boundaries.</summary>
-public sealed class PermissionEvaluator(IPermissionProvider provider)
+public sealed class PermissionEvaluator(IPermissionProvider provider, IDirectoryRoleReader? directory = null,
+    IOptionsSnapshot<DirectoryPermissionOptions>? options = null)
 {
     /// <summary>Unscoped checks permit only org users. External users need matching resource ownership.</summary>
     public async ValueTask<bool> AllowsAsync(TenantUser subject, string service, PermissionAction action,
@@ -13,20 +16,25 @@ public sealed class PermissionEvaluator(IPermissionProvider provider)
             return false;
 
         var groups = await provider.GetGrantsAsync(subject, cancellationToken);
-        foreach (var group in groups)
+        if (groups.Any(Allows)) return true;
+        if (directory == null || options == null ||
+            !options.Value.Tenants.TryGetValue(subject.TenantId, out var definitions) || definitions.Count == 0)
+            return false;
+        var roles = await directory.ReadAsync(subject, cancellationToken);
+        return definitions.Any(pair => roles.Contains(pair.Key, StringComparer.Ordinal) && Allows(pair.Value));
+
+        bool Allows(PermissionGrants group)
         {
             if (!group.Services.TryGetValue(service, out var actions) || !actions.Contains((int)action))
-                continue;
+                return false;
 
             // Evaluate ownership and actions within the same group to avoid combining unrelated grants.
             if (!subject.Classification.IsExternal)
                 return true;
 
-            if (resource != null && resource.ExternalType == subject.Classification.ExternalType
+            return resource != null && resource.ExternalType == subject.Classification.ExternalType
                 && !string.IsNullOrWhiteSpace(resource.OwnerId)
-                && group.OwnerIds?.Contains(resource.OwnerId, StringComparer.Ordinal) == true)
-                return true;
+                && group.OwnerIds?.Contains(resource.OwnerId, StringComparer.Ordinal) == true;
         }
-        return false;
     }
 }

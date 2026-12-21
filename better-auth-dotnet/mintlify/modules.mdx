@@ -1,11 +1,11 @@
 ---
 title: "Register optional modules"
-description: "Wire up passwordless email, API keys, federation and provisioning."
+description: "Wire up phone authentication, passwordless email, API keys, federation and provisioning."
 ---
 
 Use [AddPhoneNumber](/passwordless#phone-authentication) to enable phone credentials independently of email sign-in.
 
-The four optional packages depend on Auth.Core and Auth.Abstractions. The application selects packages and supplies policy. Auth.AspNetCore maps only registered services under /api/auth. Auth.SqlServer owns locking, keys, foreign keys and row versions. Apply AuthenticationModules, KeyRefill and EnterpriseLifecycle in order. Before downgrade, resolve organization-owned keys explicitly because the earlier schema requires a user owner. Test the upgrade on a copy before deployment.
+The portable modules depend on Auth.Core and Auth.Abstractions. The application selects packages and supplies policy. Auth.AspNetCore maps only registered services under /api/auth. Auth.SqlServer owns locking, keys, foreign keys and row versions. Apply AuthenticationModules, KeyRefill, EnterpriseLifecycle, DirectoryLifecycle, DirectoryAttributes, ManagedScimConnections, VerifiedPhoneNumbers and SamlSessionIndex in order. Before downgrade, resolve organization-owned keys explicitly because the earlier schema requires a user owner. Test the upgrade on a copy before deployment.
 
 | Table | Scope and invariants |
 |---|---|
@@ -15,7 +15,10 @@ The four optional packages depend on Auth.Core and Auth.Abstractions. The applic
 | SamlReplays | Unique tenant and issuer-bound message digest with an expiration index |
 | FederationRequests | Tenant, browser-bound state hash, provider fingerprint, nonce and five-minute expiry. Conditional deletion elects one callback |
 | FederationIdentities | Tenant, provider authority and hashed subject. A second unique index prevents duplicate identities per local user and authority |
-| ScimUsers | One directory per tenant user. External IDs are unique within a directory. Active state is independent of administrative suspension |
+| ScimConnections | Tenant-scoped directory, unique creation request and terminal retirement state |
+| ScimCredentials | Directory-bound hashes, exact scopes and expiry, revocation and last-use times |
+| ScimConnectionEvents | Ordered administrative changes with actor and credential IDs |
+| ScimUsers | One source per tenant user per directory. At most one source manages the local profile. External IDs are unique within a directory. Active state is independent of administrative suspension |
 | ScimGroups | Directory-local names and external IDs, protected by row versions |
 | ScimMembers | Composite group and user foreign keys enforce the same tenant and directory |
 
@@ -42,4 +45,4 @@ services.AddScim(o => o.ForTenant = trustedDirectories);
 services.AddAuthentication("Auth").AddAuthSession().AddAuthApiKey();
 ```
 
-Use scoped IPasswordlessService, IApiKeyService, IEnterpriseService and IScimService directly. Follow [client binding](/services) for non-HTTP callers. Never share one client scope between users. The existing operation runner binds the tenant, enforces origin and request limits, invokes scoped IPluginGuard implementations in registration order and audits the result. Guards receive tenant ID, operation path and cancellation. A false result vetoes the operation with 403. Guards run before plugin-specific identity checks. Use the permission callback to authorize actual key grants. No general event bus or delivery queue is installed.
+Use scoped IPasswordlessService, IApiKeyService, IEnterpriseService, IScimConnections and IScimService directly. Follow [client binding](/services) for non-HTTP callers. Never share one client scope between users. The existing operation runner binds the tenant, enforces origin and request limits, invokes scoped IPluginGuard implementations in registration order and audits the result. Guards receive tenant ID, operation path and cancellation. A false result vetoes the operation with 403. Guards run before plugin-specific identity checks. Use the permission callback to authorize actual key grants. No general event bus or delivery queue is installed.

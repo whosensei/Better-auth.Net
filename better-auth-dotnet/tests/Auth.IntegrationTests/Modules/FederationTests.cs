@@ -88,13 +88,43 @@ public sealed partial class ModuleTests
     public async Task OidcChecksProofAndBinding()
     {
         const string email = "oidc@example.test";
-        foreach (var failure in new[] { "signature", "nonce", "expired", "issuer", "audience", "missing", "offline" })
+        foreach (var failure in new[] { "signature", "nonce", "expired", "issuer", "audience", "missing", "offline", "multi-missing", "multi-wrong", "wrong-party", "no-iat" })
             (await Login(email, failure)).StatusCode.ShouldBe(401);
         (await Login("user@wrong.test")).StatusCode.ShouldBe(401);
         (await Login(email)).StatusCode.ShouldBe(200);
         (await Login(email)).StatusCode.ShouldBe(200);
+        (await Login(email, "multi")).StatusCode.ShouldBe(200);
         (await Login(email, "mismatch")).StatusCode.ShouldBe(403);
         (await Login(email, provider: "managed")).StatusCode.ShouldBe(403);
+    }
+
+    [Fact]
+    public async Task OidcCachesKeysAndRefreshesAfterRotation()
+    {
+        const string email = "rotation@example.test";
+        var keys = fixture.SigningKeys;
+        (await Login(email)).StatusCode.ShouldBe(200);
+        var reads = keys.Reads;
+        (await Login(email)).StatusCode.ShouldBe(200);
+        keys.Rotate("next");
+        fixture.Advance(TimeSpan.FromSeconds(31));
+        (await Login(email)).StatusCode.ShouldBe(200);
+        keys.Reads.ShouldBe(reads + 1);
+        keys.Rotate("next");
+        (await Login(email)).StatusCode.ShouldBe(401);
+        keys.Reads.ShouldBe(reads + 1);
+        fixture.Advance(TimeSpan.FromSeconds(31));
+        (await Login(email)).StatusCode.ShouldBe(200);
+        keys.Reads.ShouldBe(reads + 2);
+        fixture.Advance(TimeSpan.FromSeconds(31));
+        keys.Offline = true;
+        try
+        {
+            (await Login(email, "signature")).StatusCode.ShouldBe(401);
+            keys.Reads.ShouldBe(reads + 3);
+            (await Login(email)).StatusCode.ShouldBe(200);
+        }
+        finally { keys.Offline = false; }
     }
 
     [Fact]
@@ -121,25 +151,30 @@ public sealed partial class ModuleTests
         }
     }
 
-    private static string Response(string? id, string acs, string email = "staff@example.test", bool persistent = false)
+    private static string Response(string? id, string acs, string email = "staff@example.test", bool persistent = false, bool mapped = false)
     {
         var format = persistent ? " Format=\"urn:oasis:names:tc:SAML:2.0:nameid-format:persistent\"" : "";
         var now = DateTime.UtcNow;
         var xml = new XmlDocument { PreserveWhitespace = true, XmlResolver = null };
         var referenceId = "_" + Guid.NewGuid().ToString("N");
+        var subject = mapped ? "mapped-staff" : "staff";
+        var mail = mapped ? "corporateMail" : "email";
         var correlation = id == null ? "" : $"InResponseTo=\"{id}\"";
         xml.LoadXml($"""
             <s:Assertion xmlns:s="urn:oasis:names:tc:SAML:2.0:assertion" ID="{referenceId}" Version="2.0" IssueInstant="{now:O}">
             <s:Issuer>https://id.test</s:Issuer>
-            <s:Subject><s:NameID{format}>staff</s:NameID><s:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer">
+            <s:Subject><s:NameID{format}>{subject}</s:NameID><s:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer">
             <s:SubjectConfirmationData {correlation} Recipient="{acs}" NotOnOrAfter="{now.AddMinutes(10):O}"/>
             </s:SubjectConfirmation></s:Subject>
             <s:Conditions NotBefore="{now.AddMinutes(-1):O}" NotOnOrAfter="{now.AddMinutes(10):O}">
             <s:AudienceRestriction><s:Audience>https://sp.test</s:Audience></s:AudienceRestriction></s:Conditions>
-            <s:AuthnStatement AuthnInstant="{now:O}"><s:AuthnContext>
+            <s:AuthnStatement SessionIndex="staff-session" AuthnInstant="{now:O}"><s:AuthnContext>
             <s:AuthnContextClassRef>urn:oasis:names:tc:SAML:2.0:ac:classes:Password</s:AuthnContextClassRef>
             </s:AuthnContext></s:AuthnStatement>
-            <s:AttributeStatement><s:Attribute Name="email"><s:AttributeValue>{email}</s:AttributeValue></s:Attribute></s:AttributeStatement>
+            <s:AttributeStatement><s:Attribute Name="{mail}"><s:AttributeValue>{email}</s:AttributeValue></s:Attribute>
+            <s:Attribute Name="verified"><s:AttributeValue>true</s:AttributeValue></s:Attribute>
+            <s:Attribute Name="first"><s:AttributeValue>Ada</s:AttributeValue></s:Attribute>
+            <s:Attribute Name="last"><s:AttributeValue>King</s:AttributeValue></s:Attribute></s:AttributeStatement>
             </s:Assertion>
             """);
         var signed = new SignedXml(xml) { SigningKey = SigningKey };

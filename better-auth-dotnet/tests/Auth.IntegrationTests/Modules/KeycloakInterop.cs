@@ -62,11 +62,14 @@ public sealed partial class ModuleTests
             [
                 new("live", "example.test", issuer!, "auth-test", new(endpoint + "auth"),
                     new($"https://{slug}.example.test/api/auth/sso/callback/live"),
-                    new(new(endpoint + "token"), new(endpoint + "certs"), secret), Directory: null, AllowRegistration: jit, AllowFirstLoginBinding: !jit),
+                    new(new(endpoint + "token"), new(endpoint + "certs"), secret), Directory: null, AllowRegistration: jit, AllowFirstLoginBinding: !jit,
+                    OidcOptions: jit ? null : new(["openid", "profile", "email"], "client_secret_basic", new(endpoint + "userinfo")),
+                    Mapping: jit ? null : new(Extra: new Dictionary<string,string> { ["login"] = "preferred_username" })),
                 new("live-saml", "example.test", issuer!, "https://sp.example.test", new(issuer + "/protocol/saml"),
                     new($"https://{slug}.example.test/api/auth/sso/saml2/sp/acs/live-saml"),
                     SigningCertificatePem: PemEncoding.WriteString("CERTIFICATE", Convert.FromBase64String(pem)),
-                    Directory: null, AllowRegistration: jit, AllowFirstLoginBinding: !jit)
+                    Directory: null, AllowRegistration: jit, AllowFirstLoginBinding: !jit,
+                    NameIdFormat: jit ? null : "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent")
             ]);
             services.AddHttpClient(EnterpriseExtensions.HttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => Transport(false));
@@ -123,6 +126,7 @@ public sealed partial class ModuleTests
             var binding = await bindings.SingleAsync(Ct);
             (await SignInAsync(saml, username, true))!.Id.ShouldBe(owner);
             directory.Resolutions.Last().BoundUserId.ShouldBe(owner);
+            if (!saml) directory.Resolutions.Last().Attributes!["login"].ShouldBe(username);
             (await bindings.SingleAsync(Ct)).SubjectHash.ShouldBe(binding.SubjectHash);
             (await db.Users.CountAsync(u => u.Email == email, Ct)).ShouldBe(1);
         }

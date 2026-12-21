@@ -10,6 +10,8 @@ internal sealed class Session : ITenantRow
     public string? UserAgent { get; init; }
     public string? RefreshTokenHash { get; init; }
     public Guid TenantId { get; init; }
+    public string? Directory { get; init; }
+    public string? SamlIndexHash { get; set; }
     public string? SocialProvider { get; init; }
     public bool TwoFactorVerified { get; init; }
     public Guid CredentialVersion { get; init; }

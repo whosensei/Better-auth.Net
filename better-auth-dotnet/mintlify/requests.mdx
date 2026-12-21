@@ -105,7 +105,7 @@ EmailRequest(string? Email)
 ## EnterpriseRequest
 
 ```csharp
-EnterpriseRequest(string ProviderId)
+EnterpriseRequest(string? ProviderId = null, string? Email = null, string? Domain = null)
 ```
 
 ## FactorConfirmation
@@ -124,11 +124,15 @@ PolicyUpdate(TenantPasswordPolicy? PasswordPolicy = null, RateLimitPolicy? RateL
 ## ProviderRegistration
 
 ```csharp
-ProviderRegistration(string Id, string Domain, string Issuer, string Audience, Uri Login,
+ProviderRegistration(string Id, string Domain, string Issuer, string Audience, Uri? Login,
     Uri Callback, Uri? Token = null, Uri? Keys = null, string? ClientSecret = null,
     string? SigningCertificatePem = null, string? Directory = null, bool AllowRegistration = false,
-    bool RequireMfa = false, Uri? Logout = null, bool AllowIdpInitiated = false, bool AllowFirstLoginBinding = false)
+    bool RequireMfa = false, Uri? Logout = null, bool AllowIdpInitiated = false, bool AllowFirstLoginBinding = false,
+    EnterpriseMapping? Mapping = null, OidcClientOptions? OidcOptions = null, string? NameIdFormat = null,
+    SamlOptions? SamlOptions = null, bool DiscoverOidc = false, string? SamlMetadataXml = null)
 ```
+
+See [provider updates](/enterprise#management-and-provisioning) for partial changes and verification.
 
 ## ProviderTokenRequest
 
