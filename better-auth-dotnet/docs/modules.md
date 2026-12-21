@@ -1,9 +1,10 @@
 # Preview 13 module guide
 
-The portable modules depend on Auth.Core and Auth.Abstractions. The application selects packages and supplies policy. Auth.AspNetCore maps only registered services under /api/auth. Auth.SqlServer owns locking, keys, foreign keys and row versions. Apply AuthenticationModules, KeyRefill, EnterpriseLifecycle, DirectoryLifecycle, DirectoryAttributes, ManagedScimConnections, VerifiedPhoneNumbers, GuestAccess, SamlSessionIndex, Usernames, and TransientSessionCookies in order. Before downgrade, resolve organization-owned keys explicitly because the earlier schema requires a user owner. Test the upgrade on a copy before deployment.
+The portable modules depend on Auth.Core and Auth.Abstractions. The application selects packages and supplies policy. Auth.AspNetCore maps only registered services under /api/auth. Auth.SqlServer owns locking, keys, foreign keys and row versions. Apply AuthenticationModules, KeyRefill, EnterpriseLifecycle, DirectoryLifecycle, DirectoryAttributes, ManagedScimConnections, VerifiedPhoneNumbers, GuestAccess, SamlSessionIndex, Usernames, TransientSessionCookies and JwtSigningKeys in order. Before downgrade, resolve organization-owned keys explicitly because the earlier schema requires a user owner. Test the upgrade on a copy before deployment.
 
 | Table | Scope and invariants |
 |---|---|
+| JwtSigningKeys | Tenant and key ID, algorithm, public JWK, protected private material, rotation and retirement deadlines |
 | GuestSessions | Tenant-bound token hash and absolute expiry. Reusable until expiry or revocation |
 | EmailProofs | One protected proof per tenant, address and purpose. A SQL update lock serializes replacement, attempt accounting and consumption |
 | ApiKeys | One digest per tenant and key. A check constraint requires one owner, either a local user or an organization ID from the application. Quota, refill and rate checks share one transaction |

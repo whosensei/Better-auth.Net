@@ -34,7 +34,7 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   const path = new URL(request.url).pathname;
-  if (!platformRead.test(path) && !["/api/feedback/ratings", "/api/auth/api-key/list", "/api/auth/options", "/api/auth/two-factor/methods", "/api/auth/social/providers", "/api/auth/social/accounts", "/api/auth/list-sessions", "/api/auth/multi-session/list-device-sessions", "/api/workspace/reports", "/api/workspace/billing"].includes(path))
+  if (!platformRead.test(path) && !["/api/feedback/ratings", "/api/auth/api-key/list", "/api/auth/options", "/api/auth/two-factor/methods", "/api/auth/social/providers", "/api/auth/social/accounts", "/api/auth/token", "/api/auth/jwks", "/api/auth/list-sessions", "/api/auth/multi-session/list-device-sessions", "/api/workspace/reports", "/api/workspace/billing"].includes(path))
     return new Response(null, { status: 404 });
   const query = new URL(request.url).searchParams;
   if (platformRead.test(path) && path.endsWith("/users")) {

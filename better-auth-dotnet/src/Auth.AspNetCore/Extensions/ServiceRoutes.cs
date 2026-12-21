@@ -24,8 +24,7 @@ internal static class ServiceRoutes
             service.SignOutAsync(http.RequestAborted).ToHttp(http));
         group.MapPost("/change-password", (ICredentialManagement service, HttpContext http, ChangePasswordRequest input) =>
             service.ChangePasswordAsync(input, http.RequestAborted).ToHttp(http));
-        group.MapGet("/get-session", (ISessionService service, HttpContext http) =>
-            service.GetSessionAsync(http.RequestAborted).ToHttp(http));
+        group.MapJwt(services);
         var available = services.GetRequiredService<IServiceProviderIsService>();
         if (available.IsService(typeof(IMultiSessionService)))
         {

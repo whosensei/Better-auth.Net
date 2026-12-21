@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Auth.Jwt;
 
 /// <summary>Registration for signed access tokens backed by a tenant session.</summary>
-public static class JwtExtensions
+public static partial class JwtExtensions
 {
     /// <summary>Use a dedicated secret of at least 32 random bytes from the host's secret manager.</summary>
     public static IServiceCollection AddAuthJwt(this IServiceCollection services, string issuer,

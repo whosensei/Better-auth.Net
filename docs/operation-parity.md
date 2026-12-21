@@ -140,6 +140,10 @@ Use IApplicationTokenService for local JWT exchange and rotation and IProviderTo
 | listDeviceSessions | Different | Opt-in protected tenant cookies. At capacity revoke the oldest held login | C · [MultiSessionTests](../better-auth-dotnet/tests/Auth.IntegrationTests/Sessions/MultiSessionTests.cs) |
 | setActiveSession | Different | Public session ID plus a held cookie, including when the active cookie is missing | C · [MultiSessionTests](../better-auth-dotnet/tests/Auth.IntegrationTests/Sessions/MultiSessionTests.cs) |
 | revokeDeviceSession | Different | Select by public ID and held cookie. Removing the active session selects the first live slot | C · [MultiSessionTests](../better-auth-dotnet/tests/Auth.IntegrationTests/Sessions/MultiSessionTests.cs) |
+| getJwks | Present | Configurable GET /jwks publishes public keys through their grace period | F · [JWT cases](#tenant-jwt-plugin) |
+| getToken | Present | GET /token requires a live tenant session. Session header issuance is optional | F · [JWT cases](#tenant-jwt-plugin) |
+| signJWT | Different | Trusted IJwtServerService.SignJwtAsync reserves identity and time claims | F · [JWT cases](#tenant-jwt-plugin) |
+| verifyJWT | Different | IJwtServerService.VerifyJwtAsync enforces tenant and issuer policy and returns a typed failure on rejection | F · [JWT cases](#tenant-jwt-plugin) |
 
 ## Review procedure
 
@@ -189,3 +193,16 @@ Normalization uses operation state and a request-local selection. The host's raw
 | Storage and capacity | SessionReader checks SQL directly on each call. Cache eviction cases have no separate cache path here. ReplacementCapacityAndSignOutInvalidateSavedCopies and DefaultLimitKeepsFiveAccountsAndSignOutPreservesOtherDevices cover replacement and revocation. At capacity the oldest session is revoked so the newest login remains switchable. |
 | Stale access | PolicyAndExpiryAreRecheckedBeforeSwitching, SuspendedAccountCannotBeListedOrSelected and ConcurrentSwitchCannotRestoreRevokedSessionOrAffectAnotherBrowser exercise live policy and revocation. |
 | Credentials and rotation | NativeClientCanSwitchSignedCookiesButExplicitBearerCannotSelectAccounts separates device possession from bearer credentials. RetainedProtectionKeysAllowSignOutAcrossRotation uses the host key ring. Keep prior decryption keys through the session lifetime. |
+
+## Tenant JWT plugin
+
+[Upstream](../better-auth-main/packages/better-auth/src/plugins/jwt) maps to [JwtPluginTests](../better-auth-dotnet/tests/Auth.IntegrationTests/Sessions/JwtPluginTests.cs), [JwtTests](../better-auth-dotnet/tests/Auth.UnitTests/JwtTests.cs) and the [Studio interoperability check](../auth-demo/web/tests/jwt.spec.ts).
+
+| Upstream cases | .NET contract and coverage |
+| --- | --- |
+| jwt.test.ts | SessionTokenAndHeaderRequireLiveLoginAndPublicKeysContainNoSecrets covers opt-in routes, custom discovery path, public key fields, authenticated token issuance, header exposure, issuer, audiences and application-token separation. SessionExpiryCapsAssertionsAndProtectedClaimsCannotBeOverridden checks expiry and reserved claims. RevocationDuringExternalSigningBlocksBothTokenAndSessionHeader rechecks SQL after signing. This host has no session cookie cache. |
+| multi-alg.test.ts | EveryAlgorithmSupportsPinnedKeysAndRejectsWrongTenantAndModifiedSignatures covers all ten algorithm labels, tenant isolation and key selection. RemoteSignerAndVerifierUseOnlyConfiguredIssuerAudienceAndKeys uses host callbacks for remote discovery and signing. |
+| rotation.test.ts | ConcurrentReplicasRotateOnceAndHonorExpiryAndGrace covers initial SQL locking, rollover, old-key verification and retirement. InvalidExternalSignatureAndUnavailablePrivateKeyFailClosed checks key availability. Keys use a new tenant-scoped schema with explicit algorithms and deadlines. No TypeScript legacy key import or shared key cache is assumed. |
+| sign-overrides.test.ts | Public callers cannot supply signing inputs. Server code can pin a live ID or choose a configured algorithm and audience, and shorten the lifetime. Unknown IDs, mismatched algorithms and overrides of registered identity or time claims fail. |
+
+The library defaults to a minimal payload and disables the session response header unless enabled. Verification accepts the plugin's compact JWT profile and rechecks the configured key source. The bearer authentication scheme continues to use session-backed access tokens. See [host configuration](../better-auth-dotnet/docs/host-integration.md#publicly-verifiable-tenant-jwts) for expiry and revocation semantics.

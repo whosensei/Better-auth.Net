@@ -222,3 +222,9 @@ The solution built successfully. Debug suites passed with 103 unit, 15 architect
 ## Multi-session — 2026-12-20 UTC
 
 Passed 26 SQL Server integration tests filtered to SessionTests and SessionBearerTests (including eight MultiSessionTests), 103 unit tests, 15 architecture tests and six plugin tests. The Next.js production build and eight Chrome desktop and mobile checks across auth.spec.ts, username.spec.ts and sessions.spec.ts passed against a disposable Studio SQL container. Mintlify validation and broken-link checks passed with Node 22. This focused run excluded the full integration suite, live providers, upstream TypeScript tests and package release checks.
+
+## Asymmetric JWT plugin — 2026-12-21 UTC
+
+The Release run through `sh tests/keycloak.sh --release` produced all four suite coverage reports and the package and consumer artifacts. The original terminal log was unavailable after resuming. Rechecking coverage showed 98.64% for Auth.Jwt and at least 90% for all 14 assemblies. The package identity check and isolated consumer ran successfully again. EF reported no pending model changes.
+
+After adding the concurrent revocation case, 34 Release SQL integration tests passed with zero skips. The filter covered JwtPluginTests, SessionTests, SessionBearerTests and DirectoryMigrationBackfillsExistingAccounts. Fresh and upgraded disposable databases were exercised. Studio's Next.js build and eight desktop and mobile JWT, account and session checks passed. Node verified ES256 using the public JWKS. Mintlify validation and link checks passed. Other algorithms were exercised within .NET. A live remote signer and upstream TypeScript suites were not run.

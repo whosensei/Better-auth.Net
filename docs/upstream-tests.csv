@@ -174,11 +174,11 @@ packages/better-auth/src/package-exports.test.ts,better-auth,Prioritize,Pending,
 packages/better-auth/src/plugins/access/access.test.ts,plugins,Review behavior,Pending,,Unverified
 packages/better-auth/src/plugins/additional-fields/additional-fields.test.ts,plugins,Review behavior,Pending,,Unverified
 packages/better-auth/src/plugins/admin/admin-field-authority.test.ts,plugins,Review behavior,Pending,,Unverified
-packages/better-auth/src/plugins/admin/admin-username.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/admin/admin-username.test.ts,plugins,Review behavior,Partial,UsernameTests.cs and web/tests/username.spec.ts,See operation-parity.md for tenant and transport differences
 packages/better-auth/src/plugins/admin/admin.test.ts,plugins,Review behavior,Partial,Administration/DirectoryTests.cs and Services/DirectServiceTests.cs and web/tests/administration.spec.ts,Tenant administration and delegated session tests. Host roles and arbitrary field operators differ.
 packages/better-auth/src/plugins/anonymous/anon.test.ts,plugins,Review behavior,Pending,,Unverified
 packages/better-auth/src/plugins/anonymous/two-factor.test.ts,plugins,Review behavior,Pending,,Unverified
-packages/better-auth/src/plugins/bearer/bearer.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/bearer/bearer.test.ts,plugins,Review behavior,Partial,Sessions/SessionBearerTests.cs and web/tests/bearer.spec.ts,See operation-parity.md for SQL and application JWT differences
 packages/better-auth/src/plugins/captcha/captcha.test.ts,plugins,Review behavior,Pending,,Unverified
 packages/better-auth/src/plugins/custom-session/custom-session.test.ts,plugins,Review behavior,Pending,,Unverified
 packages/better-auth/src/plugins/device-authorization/device-authorization.test.ts,plugins,Review behavior,Pending,,Unverified
@@ -187,16 +187,16 @@ packages/better-auth/src/plugins/email-otp/email-otp.attempts.test.ts,plugins,Re
 packages/better-auth/src/plugins/email-otp/email-otp.test.ts,plugins,Review behavior,Partial,ModuleTests.OtpConfirmationRespectsCredentialPurpose,Local scenarios only
 packages/better-auth/src/plugins/generic-oauth/generic-oauth.test.ts,plugins,Review behavior,Pending,,Unverified
 packages/better-auth/src/plugins/haveibeenpwned/haveibeenpwned.test.ts,plugins,Review behavior,Partial,ScreeningTests.cs,Mocked padded range checks and offline rejection across credential flows.
-packages/better-auth/src/plugins/jwt/jwt.test.ts,plugins,Review behavior,Partial,JwtTests.cs and TokenTests.cs,"HS256, tenant session binding, expiry, single-use refresh and revocation. No JWKS."
-packages/better-auth/src/plugins/jwt/multi-alg.test.ts,plugins,Review behavior,Pending,,Unverified
-packages/better-auth/src/plugins/jwt/rotation.test.ts,plugins,Review behavior,Pending,,Unverified
-packages/better-auth/src/plugins/jwt/sign-overrides.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/jwt/jwt.test.ts,plugins,Review behavior,Partial,Sessions/JwtPluginTests.cs and web/tests/jwt.spec.ts,See operation-parity.md for tenant and signing profile differences
+packages/better-auth/src/plugins/jwt/multi-alg.test.ts,plugins,Review behavior,Partial,Sessions/JwtPluginTests.cs and web/tests/jwt.spec.ts,See operation-parity.md for tenant and signing profile differences
+packages/better-auth/src/plugins/jwt/rotation.test.ts,plugins,Review behavior,Partial,Sessions/JwtPluginTests.cs and web/tests/jwt.spec.ts,See operation-parity.md for tenant and signing profile differences
+packages/better-auth/src/plugins/jwt/sign-overrides.test.ts,plugins,Review behavior,Partial,Sessions/JwtPluginTests.cs and web/tests/jwt.spec.ts,See operation-parity.md for tenant and signing profile differences
 packages/better-auth/src/plugins/last-login-method/custom-prefix.test.ts,plugins,Review behavior,Pending,,Unverified
 packages/better-auth/src/plugins/last-login-method/last-login-method.test.ts,plugins,Review behavior,Pending,,Unverified
 packages/better-auth/src/plugins/magic-link/magic-link.test.ts,plugins,Review behavior,Partial,ModuleTests.EmailProofsAreBoundedAndCannotBeReused,Local scenarios only
 packages/better-auth/src/plugins/magic-link/purpose.test.ts,plugins,Review behavior,Pending,,Unverified
-packages/better-auth/src/plugins/multi-session/multi-session.test.ts,plugins,Review behavior,Pending,,Unverified
-packages/better-auth/src/plugins/multi-session/secret-rotation.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/multi-session/multi-session.test.ts,plugins,Review behavior,Partial,Sessions/MultiSessionTests.cs and web/tests/sessions.spec.ts,See operation-parity.md for cookie and selector differences
+packages/better-auth/src/plugins/multi-session/secret-rotation.test.ts,plugins,Review behavior,Partial,Sessions/MultiSessionTests.cs and web/tests/sessions.spec.ts,See operation-parity.md for cookie and selector differences
 packages/better-auth/src/plugins/oauth-popup/oauth-popup.client.test.ts,plugins,Review behavior,Pending,,Unverified
 packages/better-auth/src/plugins/oauth-popup/oauth-popup.test.ts,plugins,Review behavior,Pending,,Unverified
 packages/better-auth/src/plugins/oauth-proxy/oauth-proxy.test.ts,plugins,Review behavior,Pending,,Unverified
@@ -226,7 +226,7 @@ packages/better-auth/src/plugins/two-factor/two-factor.attempt-cap.test.ts,plugi
 packages/better-auth/src/plugins/two-factor/two-factor.security.test.ts,plugins,Review behavior,Partial,ManagementTests and EnrollmentTests and MethodChoiceTests,Local release passed - see mfa-standards.md for case mapping and exceptions
 packages/better-auth/src/plugins/two-factor/two-factor.test.ts,plugins,Review behavior,Partial,EnrollmentTests and ManagementTests and web/tests/two-factor.spec.ts,Local release passed - see mfa-standards.md for case mapping and exceptions
 packages/better-auth/src/plugins/two-factor/two-factor.totp-single-use.test.ts,plugins,Review behavior,Partial,TwoFactorTests and ChallengeTests and ParityTests and CommitTests,Local release passed - see mfa-standards.md for case mapping and exceptions
-packages/better-auth/src/plugins/username/username.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/username/username.test.ts,plugins,Review behavior,Partial,UsernameTests.cs and web/tests/username.spec.ts,See operation-parity.md for tenant and transport differences
 packages/better-auth/src/social.test.ts,better-auth,Prioritize,Pending,,Unverified
 packages/better-auth/src/test-utils/test-instance-cleanup-errors.test.ts,better-auth,Prioritize,Pending,,Unverified
 packages/better-auth/src/test-utils/test-instance-cleanup.test.ts,better-auth,Prioritize,Pending,,Unverified

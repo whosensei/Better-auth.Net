@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <ProjectReference Include="../Auth.Abstractions/Auth.Abstractions.csproj" />
+    <PackageReference Include="BouncyCastle.Cryptography" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../Auth.Core/Auth.Core.csproj" />
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />

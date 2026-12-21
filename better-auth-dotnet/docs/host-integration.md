@@ -248,3 +248,51 @@ Sign in to each account on the same tenant host. Complete any MFA challenge befo
 | POST | `/api/auth/multi-session/revoke` | Send the same body to remove a held session. Removing the active account selects the first valid remaining slot or clears the login. |
 
 Use cookie requests without an Authorization header. An ID alone grants no access. A valid device cookie can restore a login even if the active cookie is missing. Switching affects all tabs on that host. Reload account data after a switch. POST `/api/auth/sign-out` revokes all held sessions for that browser and tenant. The separate `/api/auth/revoke-sessions` operation still targets one account across devices.
+
+## Publicly verifiable tenant JWTs
+
+Reference Auth.Jwt and apply the `JwtSigningKeys` migration after `TransientSessionCookies` for the built-in SQL store. Persist the ASP.NET Core Data Protection key ring, protect it at rest and share it across replicas with the same application name. Register the plugin after AddAuth and before building the host. MapAuth supplies the routes.
+
+```csharp
+using Auth.Jwt;
+
+builder.Services.AddAuthJwt(new JwtOptions
+{
+    Issuer = "https://{tenant}.example.test",
+    Audiences = ["reports-api"],
+    Algorithms = ["ES256"],
+    Lifetime = TimeSpan.FromMinutes(10),
+    RotationInterval = TimeSpan.FromDays(30),
+    GracePeriod = TimeSpan.FromDays(1)
+});
+```
+
+1. Sign in on a tenant host. GET `/api/auth/token` with the live session cookie to receive a JSON object with a `token` field. Keep the response out of logs and shared caches. A compact access JWT cannot mint another JWT.
+2. Fetch `/api/auth/jwks` on the issuer's trusted tenant host. Select the matching public key by `kid` and enforce the expected algorithm, issuer, audience, tenant, signature and lifetime. Cache separately by tenant and refresh on unknown key IDs. Set `JwksPath` to change the route under `/api/auth`.
+3. Use short lifetimes. Issuance rechecks the SQL session and caps expiry at session expiry. Offline verification can still succeed after sign-out until token expiry or key retirement. Use the session-backed application exchange when each request needs a live revocation check.
+
+The issuer placeholder expands to the validated tenant slug. The default signing algorithm is EdDSA with Ed25519 keys. Additional choices are Ed25519, ES256, ES384, ES512, RS256, PS256, ML-DSA-44, ML-DSA-65 and ML-DSA-87. Check support in each consumer. The first configured algorithm is the default. Others generate a key on first use. Rotation occurs on demand. Preserve old algorithms through the grace period when changing defaults. Newly generated keys use the configured signing and grace windows. Existing rows retain their deadlines. Retired keys immediately leave discovery and verification and are cleaned up on subsequent key generation.
+
+`SetSessionHeader = true` adds `set-auth-jwt` to successful session reads when issuance succeeds. It defaults to false because it exposes a credential to browser scripts. The default lifetime is 15 minutes. Use `Subject` and `Payload` callbacks to select the user identifier and additional claims. Default claims are iss, aud, sub, iat, nbf, exp, jti, tenant_id and, for a session, sid. Callbacks cannot overwrite reserved claims. Keep profile information minimal.
+
+### Trusted signing and verification
+
+Resolve `IJwtServerService` from the current request or a dedicated tenant-bound scope. Only trusted server code may choose a subject or claims. The library maps no HTTP signing or verification endpoint.
+
+```csharp
+using Auth.Abstractions;
+
+var jwt = services.GetRequiredService<IJwtServerService>();
+var signed = await jwt.SignJwtAsync(new JwtSignRequest("report-worker",
+    new Dictionary<string, object?> { ["scope"] = "reports.read" },
+    Algorithm: "ES256", Lifetime: TimeSpan.FromMinutes(2)), ct);
+if (signed.Value is { } assertion)
+{
+    var verified = await jwt.VerifyJwtAsync(assertion.Token, ct);
+    if (!verified.IsSuccess) throw new InvalidOperationException("Invalid assertion.");
+}
+```
+
+`KeyId` pins a live key. A missing or retired ID fails without generating a replacement. An optional audience must be configured. A lifetime override can only shorten the configured lifetime. Verification checks the tenant, registered claims and signature using the current key set. Assertions are separate from the ASP.NET session authentication scheme.
+
+To replace persistence, register a scoped `IJwtKeyStore` after AddAuth and preserve tenant filtering and atomic creation. For external signing, supply both `RemoteKeys` and `Sign`. Fetch public keys through a trusted tenant-specific adapter, return the preferred signing key first and mark grace keys with CanSign set to false. The signer receives the tenant, public key and exact signing input and returns raw signature bytes. The plugin checks the result before returning it. The adapter owns remote authentication, timeouts, cache refresh and retirement. Token headers never select a remote URL.

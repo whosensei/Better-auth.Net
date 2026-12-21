@@ -56,6 +56,7 @@ Read IsSuccess, StatusCode, Value, ErrorCode and RetryAfterSeconds. Success can 
 | Contract | Purpose |
 | --- | --- |
 | IAuthService, ICredentialManagement | Registration, sign-in, sign-out, verification and credential changes |
+| IMultiSessionService | Optional AddAuthMultiSession registration. ListDeviceSessionsAsync returns held accounts. Pass a DeviceSessionRequest with the public session ID to SetActiveSessionAsync or RevokeDeviceSessionAsync. SignOutAsync ends all held sessions in this client. |
 | ISessionService, IApplicationTokenService | Current session, devices, revocation, renewal and application JWT exchange |
 | IProviderTokenService | Linked accounts and delegated Google or Microsoft API access |
 | ITwoFactorService | Enrollment, challenges, OTP delivery, device trust, provisioning and recovery code replacement |
@@ -153,11 +154,16 @@ All routes below are relative to /api/auth on the tenant host.
 
 | Purpose | C# service | HTTP |
 |---|---|---|
+| Issue a tenant assertion | IJwtService.GetTokenAsync | GET /token |
+| Discover tenant public keys | IJwtService.GetJwksAsync | GET /jwks by default |
+| Sign or verify an assertion | IJwtServerService.SignJwtAsync and VerifyJwtAsync | Trusted server code only |
 | Exchange a local session for an application JWT and rotating proof | IApplicationTokenService.ExchangeAsync | POST /application-tokens/exchange |
 | Rotate that pair | IApplicationTokenService.RefreshAsync | POST /application-tokens/refresh with `{"refreshToken":"<local proof>"}` |
 | List the current user's linked provider accounts | ILinkedAccounts.ListAsync | GET /social/accounts |
 | Fetch provider API access, refreshing near expiry | IProviderTokenService.GetAccessTokenAsync | POST /social/tokens/access |
 | Force a provider exchange | IProviderTokenService.RefreshAsync | POST /social/tokens/refresh |
+
+Enable assertion services with `AddAuthJwt(new JwtOptions { Issuer = "https://{tenant}.example.test", Audiences = ["api"] })`. The built-in store requires the JwtSigningKeys migration and shared Data Protection keys. Verification of issued assertions does not recheck the originating session.
 
 Application token operations emit application-token.exchange and application-token.refresh audit events. Cookie renewal uses ISessionService.RefreshSessionAsync and /refresh-session.
 
@@ -228,3 +234,32 @@ Apply the FactorManagement migration first. It cancels pending challenges. Use a
 Use GET methods to check hasAuthenticator, canGenerateBackupCodes and allowPasswordless. The route selects the proof type. Direct callers supply Method as totp, otp or recovery. A backup sign-in proof with disableSession set to true consumes the code without issuing a session. Do not request device trust with that option. Keep sensitive actions on the server and check the result there.
 
 Resolve ITwoFactorServerService only in trusted code. GenerateTotpAsync accepts a TotpSecret containing a Base32 key. ViewBackupCodesAsync takes FactorConfirmation for the current owner. Hash-only sets created before migration remain usable but cannot be displayed. Replace them on REGENERATE_BACKUP_CODES. Keep the Data Protection key ring durable and shared between replicas. Exclude secrets, QR images, provisioning URIs and codes from logs and caches.
+
+## Usernames
+
+After registering AddUsername and binding the client, use the scoped IUsernameService for availability and password authentication. IAuthService.SignUpAsync accepts optional Username and DisplayUsername. IAccountService.UpdateProfileAsync and IUserService administrative operations accept the same fields.
+
+```csharp
+var names = services.GetRequiredService<IUsernameService>();
+var availability = await names.IsUsernameAvailableAsync(new("alex.morgan"), cancellation);
+var login = await names.SignInAsync(new("alex.morgan", password), cancellation);
+if (login.Value?.TwoFactorRequired == true)
+{
+    // Complete the challenge with ITwoFactorService before accessing protected data.
+}
+```
+
+Apply Usernames and TransientSessionCookies first. Custom ISocialRegistration adapters now implement RegisterAsync with a cancellation token and return AuthResult of PluginUser, so validation failures can stop provisioning before a provider link is created.
+
+## Native session bearer clients
+
+Register AddAuthBearer and bind IAuthContext.UseTenant in a fresh non-web scope. A successful sign-in or renewal publishes the signed credential on the scoped SessionBearerClient.Token property. Treat the value as secret. In a separate scope bound to the same tenant, present it before invoking the session service.
+
+```csharp
+var transport = services.GetRequiredService<SessionBearerClient>();
+transport.UseToken(credential);
+var sessions = services.GetRequiredService<ISessionService>();
+var current = await sessions.GetSessionAsync(cancellation);
+```
+
+Never reuse a scope across clients. Web operations read the HTTP Authorization header and publish set-auth-token through the response. Native transport state cannot override a web caller.

@@ -15,7 +15,8 @@ public sealed record PluginUser(Guid TenantId, UserResponse Profile, bool HasPas
 }
 
 /// <summary>Verified session identity without any bearer material.</summary>
-public sealed record PluginSession(Guid Id, PluginUser User, string? SocialProvider, DateTimeOffset? CreatedAt = null);
+public sealed record PluginSession(Guid Id, PluginUser User, string? SocialProvider, DateTimeOffset? CreatedAt = null,
+    DateTimeOffset? ExpiresAt = null);
 
 /// <summary>Session capabilities for the authorized operation only.</summary>
 public interface IPluginClient

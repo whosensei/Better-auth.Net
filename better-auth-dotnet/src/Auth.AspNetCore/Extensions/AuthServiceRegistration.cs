@@ -21,6 +21,7 @@ internal static class AuthServiceRegistration
         services.AddScoped<IEmailProofStore, EmailProofStore>();
         services.AddScoped<IPhoneAccounts, PhoneAccounts>();
         services.AddScoped<IPrimaryAccounts, PrimaryAccounts>();
+        services.AddScoped<IJwtKeyStore, JwtKeyStore>();
         services.AddScoped<IApiKeyStore, ApiKeyStore>();
         services.AddScoped<IProviderStore, ProviderStore>();
         services.AddScoped<IFederationStore, FederationStore>();

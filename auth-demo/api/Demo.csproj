@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../better-auth-dotnet/src/Auth.Jwt/Auth.Jwt.csproj" />
     <ProjectReference Include="../../better-auth-dotnet/src/Auth.AspNetCore/Auth.AspNetCore.csproj" />
     <ProjectReference Include="../../better-auth-dotnet/src/Auth.Permissions/Auth.Permissions.csproj" />
     <ProjectReference Include="../../better-auth-dotnet/src/Auth.TwoFactor/Auth.TwoFactor.csproj" />

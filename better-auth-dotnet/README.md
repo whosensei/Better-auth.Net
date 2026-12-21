@@ -74,6 +74,8 @@ Sign in as the new user on https://one.example.test:7043/api/auth/sign-in/email.
 | Route under /api/auth | Behavior |
 |---|---|
 | POST /sign-up/email | JSON name, email, password. Creates an org user and session atomically when registration and passwords are enabled |
+| POST /is-username-available | Optional username plugin. Check availability for a candidate username |
+| POST /sign-in/username | Optional username plugin. Supply username and password, optionally rememberMe and a local callbackURL |
 | POST /sign-in/email | JSON email and password. Returns a public user and sets a secure host-only cookie |
 | GET /get-session | Public user and session metadata or JSON null |
 | POST /sign-out | Revokes the presented session in the current tenant and expires the cookie |
@@ -167,6 +169,10 @@ Each code is bound to the tenant, user, credential version and purpose. SQL Serv
 
 The POST confirmation contracts differ from upstream redirect flows. The sender is called inline. Delivery failure for public requests uses the same response as other requests and the user can retry. Host applications supply delivery infrastructure and throttling.
 
+## Multiple accounts in one browser
+
+Call `builder.Services.AddAuthMultiSession();` after AddAuth to enable account switching for tenant cookie sessions. The default is five accounts per client. Sign-out ends all held sessions. See [host setup and routes](docs/host-integration.md#multiple-accounts-in-one-browser).
+
 ## Device sessions and renewal
 
 Apply the SessionManagement migration. Each tenant session gets a public ID. Sessions created before migration retain their expiration and have unknown device and start times. Sign in again to create a renewable session. Device labels are browser hints and may repeat. Activity timestamps update at most once a minute during normal reads.
@@ -196,7 +202,15 @@ builder.Services.Configure<TenantSessionOptions>(options =>
 | POST /revoke-other-sessions | Keep only the current session |
 | POST /revoke-sessions | Sign out of all sessions of this tenant user |
 
+## Session bearer authentication
+
+Register `AddAuthBearer(signingKey)` to receive a signed session credential through `set-auth-token` and present it as an Authorization bearer on the same tenant. The [host guide](docs/host-integration.md#session-bearer-transport) covers signature enforcement, rotation, cookie conflicts and browser exposure. This optional transport uses existing SQL sessions.
+
 ## Optional JWT plugin
+
+For tenant-scoped asymmetric signing, register `builder.Services.AddAuthJwt(new JwtOptions { Issuer = "https://{tenant}.example.test", Audiences = ["api"] });`. Apply the JwtSigningKeys migration and share Data Protection keys across replicas. See [public keys, signing and verification](docs/host-integration.md#publicly-verifiable-tenant-jwts).
+
+### Session-backed access and refresh tokens
 
 Reference [Auth.Jwt](src/Auth.Jwt/Auth.Jwt.csproj) and register the plugin before building the application. Use a dedicated base64-encoded random secret of at least 32 bytes provided by the host.
 
@@ -208,10 +222,10 @@ builder.Services.AddAuthJwt("https://auth.example.test", "studio-api",
 ```
 
 1. Sign in with the existing tenant endpoints. POST /api/auth/application-tokens/exchange with the session cookie to receive accessToken, refreshToken, expiresAt and refreshExpiresAt. Issuing a new pair replaces the session's refresh credential.
-2. Send the access token in the Authorization header using the Bearer scheme on the same tenant host. The handler validates the signed tenant, session and user binding against current SQL state on each request. An invalid bearer never falls back to cookies.
+2. Send the access token in the Authorization header using the Bearer scheme on the same tenant host. The handler validates the signed tenant, session and user binding against current SQL state on each request. An invalid compact application JWT never falls back to cookies.
 3. POST /api/auth/application-tokens/refresh with `{"refreshToken":"<opaque token>"}` to exchange a live refresh token. Serialize refresh attempts and replace the stored pair on success. Only one concurrent exchange can succeed. The application must sign in again if it loses the replacement. The bearer alone cannot request new credentials.
 
-The plugin uses HS256 and one signing key per registration. It validates issuer, audience, type and time. Refresh credentials are stored as hashes. Session revocation and credential changes invalidate both forms of access immediately. Key rotation, public JWKS and standalone offline validation are outside this implementation.
+The plugin uses HS256 and one signing key per registration. It validates issuer, audience, type and time. Refresh credentials are stored as hashes. Session revocation and credential changes invalidate both forms of access immediately. The separate asymmetric registration below can run alongside this exchange.
 
 ## Optional MFA plugin
 
@@ -312,3 +326,7 @@ For linking, send `link: true` from a verified session with `currentPassword` wh
 ### Token selection
 
 Use [application and provider tokens](docs/using-services.md#application-and-provider-tokens) to select the right service. Use /api/auth/application-tokens/refresh for local JWT rotation. Google and Microsoft use /api/auth/social/tokens/refresh. Apply both new migrations and configure durable Data Protection keys before rollout.
+
+[Google reCAPTCHA setup](docs/host-integration.md#optional-google-recaptcha) covers optional v2 and v3 checks for tenant web operations through Auth.Security.
+
+[Username sign-in](docs/host-integration.md#username-sign-in) adds tenant-scoped identifiers, separate display usernames, availability checks and optional immutable names. Apply `Usernames` then `TransientSessionCookies` and register `AddUsername()` after `AddAuth`.

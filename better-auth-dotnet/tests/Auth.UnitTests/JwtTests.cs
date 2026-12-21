@@ -35,4 +35,20 @@ public class JwtTests
 
     [Fact]
     public void RejectsShortSigningKeys() => Should.Throw<ArgumentException>(() => Codec(secret: new byte[16]));
+
+    [Fact]
+    public void RejectsUnsafeSigningAndDiscoveryConfiguration()
+    {
+        var options = new JwtOptions { Issuer = "studio", Audiences = ["api"] };
+        foreach (var invalid in new[]
+        {
+            options with { Algorithms = ["none"] }, options with { Algorithms = ["HS256"] },
+            options with { Algorithms = ["ES256", "ES256"] }, options with { Audiences = [] },
+            options with { GracePeriod = TimeSpan.Zero }, options with { RotationInterval = TimeSpan.Zero },
+            options with { Lifetime = TimeSpan.Zero }, options with { JwksPath = "/token" },
+            options with { JwksPath = "/../public" }, options with { JwksPath = "/{key}" },
+            options with { RemoteKeys = (_, _) => throw new InvalidOperationException() }
+        })
+            Should.Throw<ArgumentException>(() => new ServiceCollection().AddAuthJwt(invalid));
+    }
 }

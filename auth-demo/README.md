@@ -51,7 +51,7 @@ Studio uses optional verification. Create an account and choose Verify email, Ch
 
 Studio enables AddAuthMultiSession. Choose **Switch accounts** and **Add account** to sign in or register another workspace member in this browser. Switching affects all tabs on this host. Removing the current account activates the first remaining account. **Sign out** ends every listed session in this browser. A sixth account replaces the oldest saved session.
 
-Sign in with the same account in two separate browser profiles. Select Manage devices to view active sessions, renew the current cookie or sign out a specific session, all other sessions or every session. The Studio demo exercises cookie authentication. The library's SQL Server integration tests enable Auth.Jwt separately.
+Sign in with the same account in two separate browser profiles. Select Manage devices to view active sessions, renew the current cookie or sign out a specific session, all other sessions or every session. The Studio demo exercises cookie authentication. Studio also enables the ES256 JWT plugin for the studio-api audience. GET `/api/auth/jwks` returns public keys and GET `/api/auth/token` requires sign-in. The API applies JwtSigningKeys at startup. Run `pnpm test tests/jwt.spec.ts` to check Node verification and sign-out. Keep the token out of logs and browser storage. Studio continues to authenticate /api/me using the session cookie.
 
 ## Two-step verification
 

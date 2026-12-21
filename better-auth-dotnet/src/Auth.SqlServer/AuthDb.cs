@@ -91,6 +91,7 @@ public sealed partial class AuthDb(DbContextOptions<AuthDb> options) : DbContext
         model.Entity<CredentialToken>().HasQueryFilter(token => token.TenantId == TenantId);
         model.Entity<TwoFactorState>().HasQueryFilter(state => state.TenantId == TenantId);
         model.Entity<GuestSession>().HasQueryFilter(session => session.TenantId == TenantId);
+        model.Entity<JwtSigningKey>().HasQueryFilter(key => key.TenantId == TenantId);
         model.Entity<Session>().HasQueryFilter(session => session.TenantId == TenantId);
     }
 }

@@ -1,3 +1,4 @@
+using Auth.Jwt;
 using Auth.GuestAccess;
 using Auth.Abstractions;
 using Auth.ApiKeys;
@@ -22,6 +23,12 @@ var sqlPort = builder.Configuration.GetValue("DemoSqlPort", 15439);
 var connection = $"Server=127.0.0.1,{sqlPort};Database={database};User Id=sa;Password={password};TrustServerCertificate=True";
 builder.Services.AddAuth(connection, "example.test");
 builder.Services.AddAuthMultiSession();
+builder.Services.AddAuthJwt(new JwtOptions
+{
+    Issuer = "https://{tenant}.example.test",
+    Audiences = ["studio-api"],
+    Algorithms = ["ES256"]
+});
 builder.Services.Configure<AccountOptions>(options => options.AllowDeletion = (_, _) => true);
 builder.Services.AddUsername();
 if (builder.Configuration["Bearer:SigningKey"] is { } bearerKey)
