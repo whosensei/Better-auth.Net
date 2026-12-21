@@ -24,7 +24,7 @@ services.AddPasswordless(options => options.ForTenant = (_, _) => null);
 services.AddApiKeys(options => options.ForTenant = (_, _) => null);
 services.AddEnterprise(options => options.ForTenant = (_, _) => []);
 services.AddScim(options => options.ForTenant = (_, _) => []);
-services.AddSocialLogin(options => options.ForTenant = (_, _) => null);
+services.AddGenericOAuth(options => options.ForTenant = (_, _) => null);
 await using var provider = services.BuildServiceProvider(new ServiceProviderOptions
 {
     ValidateScopes = true,

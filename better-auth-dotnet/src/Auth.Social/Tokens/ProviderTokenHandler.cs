@@ -1,11 +1,10 @@
-using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace Auth.Social;
 
 internal sealed class ProviderTokenHandler(ISocialStore store, IPluginTenant workspace, IPluginTransactions transactions,
     TenantProviders providers, GrantProtection protection, TimeProvider clock, IHttpClientFactory clients,
-    IdentityToken identityToken)
+    IdentityToken identityToken, OAuthProtocol protocol)
 {
     internal async Task<AuthResult<ProviderAccessToken>> HandleAsync(ProviderTokenRequest request,
         IPluginClient client, bool force)
@@ -51,20 +50,25 @@ internal sealed class ProviderTokenHandler(ISocialStore store, IPluginTenant wor
                     ["client_id"] = provider.Credentials.ClientId, ["client_secret"] = provider.Credentials.Secret
                 };
                 if (provider.Name == "microsoft") parameters["scope"] = provider.Scope;
-                using var form = new FormUrlEncodedContent(parameters);
-                using var response = await http.PostAsync(provider.Token, form, ct);
-                if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
+                provider = await protocol.ResolveAsync(provider, ct);
+                var response = await OAuthProtocol.ExchangeAsync(http, provider, parameters, ct);
+                if (response is not { ValueKind: JsonValueKind.Object } body || body.TryGetProperty("error", out _))
                     return new(409, null, "PROVIDER_REAUTH_REQUIRED");
-                response.EnsureSuccessStatusCode();
-                var body = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
-                var next = OAuthGrant.Read(body, clock.GetUtcNow(), string.Join(" ", grant.Scopes));
+                var next = OAuthGrant.Read(body, clock.GetUtcNow(), string.Join(" ", grant.Scopes),
+                    provider.Generic?.AccessTokenLifetime);
                 if (next == null || next.Expires <= clock.GetUtcNow())
                     return new(502, null, "PROVIDER_REFRESH_FAILED");
                 if (body.TryGetProperty("id_token", out var token))
                 {
                     // Refresh has no authorization nonce. Bind the signed identity to the original subject.
-                    if (token.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(token.GetString()) ||
+                    if (provider.Generic?.OpenIdConnect == false || token.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(token.GetString()) ||
                         (await identityToken.ValidateAsync(http, provider, token.GetString()!, null, ct))?.SubjectHash != account.SubjectHash)
+                        return new(502, null, "PROVIDER_IDENTITY_MISMATCH");
+                }
+                if (provider.Generic is { OpenIdConnect: false } or { FetchUserInfo: true })
+                {
+                    var profile = await OAuthProtocol.ProfileAsync(http, provider, next.Access, ct);
+                    if (OAuthProtocol.Identity(provider, profile)?.SubjectHash != account.SubjectHash)
                         return new(502, null, "PROVIDER_IDENTITY_MISMATCH");
                 }
                 grant = next.WithPrevious(grant);
@@ -73,7 +77,7 @@ internal sealed class ProviderTokenHandler(ISocialStore store, IPluginTenant wor
                 await store.SaveAsync(CancellationToken.None);
             }
             catch (Exception ex) when (!ct.IsCancellationRequested &&
-                ex is HttpRequestException or JsonException or TaskCanceledException or NotSupportedException or ArgumentException)
+                OAuthProtocol.TransportFailure(ex))
             {
                 return new(502, null, "PROVIDER_REFRESH_FAILED");
             }

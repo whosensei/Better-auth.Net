@@ -228,3 +228,11 @@ Passed 26 SQL Server integration tests filtered to SessionTests and SessionBeare
 The Release run through `sh tests/keycloak.sh --release` produced all four suite coverage reports and the package and consumer artifacts. The original terminal log was unavailable after resuming. Rechecking coverage showed 98.64% for Auth.Jwt and at least 90% for all 14 assemblies. The package identity check and isolated consumer ran successfully again. EF reported no pending model changes.
 
 After adding the concurrent revocation case, 34 Release SQL integration tests passed with zero skips. The filter covered JwtPluginTests, SessionTests, SessionBearerTests and DirectoryMigrationBackfillsExistingAccounts. Fresh and upgraded disposable databases were exercised. Studio's Next.js build and eight desktop and mobile JWT, account and session checks passed. Node verified ES256 using the public JWKS. Mintlify validation and link checks passed. Other algorithms were exercised within .NET. A live remote signer and upstream TypeScript suites were not run.
+
+## Generic OAuth — 2026-12-21 UTC
+
+The Release run through `sh tests/keycloak.sh --release` passed 360 tests with zero skips (233 integration, 106 unit, 15 architecture and six plugin). Auth.Social reached 96.71% line coverage. All 14 assemblies cleared 90%. Packaging, plugin dependency checks and the isolated consumer passed. EF reported no pending model changes. The SQL tests exercised fresh and upgraded disposable databases.
+
+Studio's Next.js production build passed. With social and bearer tests enabled, all 62 Playwright tests passed against the disposable demo. Mintlify validation and broken-link checks passed.
+
+GenericKeycloakInterop exercised a live disposable Keycloak realm. The other nine presets used fixtures. Live provider logout and the upstream TypeScript suite were not exercised. See [Generic OAuth parity](operation-parity.md#generic-oauth) for the scope of the port.

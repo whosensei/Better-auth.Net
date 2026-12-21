@@ -4,7 +4,14 @@ import "./social.css";
 
 type Connection = { accountId: string; providerId: string; scopes: string[] };
 type Props = { passwordRequired?: boolean; invitationToken?: string; link?: boolean; cancel?: () => void; onLink?: () => void };
-const labels = { google: "Google", microsoft: "Microsoft" };
+function label(provider: string) {
+  switch (provider) {
+    case "google": return "Google";
+    case "microsoft": return "Microsoft";
+    case "keycloak": return "Keycloak";
+    default: return provider.replace(/[-_]/g, " ").replace(/\b[a-z]/g, c => c.toUpperCase());
+  }
+}
 
 export default function SocialButtons({ link, passwordRequired, cancel, onLink, invitationToken }: Props) {
   const [providers, setProviders] = useState<string[]>([]);
@@ -26,7 +33,7 @@ export default function SocialButtons({ link, passwordRequired, cancel, onLink, 
 
   async function start(provider: string) {
     const unlink = link && accounts.find(a => a.providerId === provider);
-    if (unlink && !window.confirm("Disconnect " + labels[provider] + " and sign out on all devices?")) return;
+    if (unlink && !window.confirm("Disconnect " + label(provider) + " and sign out on all devices?")) return;
     setBusy(true);
     try {
       const response = await fetch(unlink ? "/api/auth/social/unlink" : "/api/auth/social/start", {
@@ -50,7 +57,7 @@ export default function SocialButtons({ link, passwordRequired, cancel, onLink, 
   if (onLink) return <button type="button" className="link-social" onClick={onLink}>Link a sign-in provider</button>;
   const buttons = <div className="providers">
     {Array.from(new Set(link ? [...providers, ...linked] : providers)).map(provider => <button key={provider} type="button" disabled={busy || (link && passwordRequired && !password)}
-      onClick={() => start(provider)}>{link ? (linked.includes(provider) ? "Unlink" : "Link") : "Continue with"} {labels[provider]}</button>)}
+      onClick={() => start(provider)}>{link ? (linked.includes(provider) ? "Unlink" : "Link") : "Continue with"} {label(provider)}</button>)}
     {message && <div role="alert">{message}</div>}
   </div>;
   if (!link) return buttons;
@@ -70,7 +77,7 @@ export default function SocialButtons({ link, passwordRequired, cancel, onLink, 
           setDetails([profile.name, profile.email, account.scopes.join(", ")].filter(Boolean).join(" · "));
         } catch { setDetails("Could not load this profile. Try signing in with the provider again."); }
         finally { setBusy(false); }
-      }}>View {labels[account.providerId]} profile</button>
+      }}>View {label(account.providerId)} profile</button>
     </div>)}
     {details && <p role="status">{details}</p>}
     {passwordRequired && <label>Current password<input type="password" autoComplete="current-password" required

@@ -26,7 +26,7 @@ builder.Services.AddAuthentication("Auth").AddAuthSession();
 builder.Services.AddAuthorization();
 ```
 
-Implement ICredentialEmailSender in your ApplicationEmailSender. Import Auth.Core.Credentials for both ICredentialEmailSender and CredentialEmail. Register AddSocialLogin for Google or Microsoft and AddAuthJwt for token exchange. A console host also needs logging. The sample console consumer resolves the packages without mapping any routes.
+Implement ICredentialEmailSender in your ApplicationEmailSender. Import Auth.Core.Credentials for both ICredentialEmailSender and CredentialEmail. Register AddSocialLogin or AddGenericOAuth for tenant sign-in providers and AddAuthJwt for token exchange. A console host also needs logging. The sample console consumer resolves the packages without mapping any routes.
 
 For web apps, call UseAuthentication and UseAuthorization. MapAuth and MapAuthPlatform optionally expose the built-in tenant and platform routes. You can instead inject the same interfaces into your controllers or application services. An HTTPS request supplies the caller, session and tenant host. Management operations require the reserved admin host and a live platform session. Keep host filtering, trusted proxy configuration and antiforgery protections in place. Treat services that change state as POST operations in custom controllers.
 
@@ -58,7 +58,7 @@ Read IsSuccess, StatusCode, Value, ErrorCode and RetryAfterSeconds. Success can 
 | IAuthService, ICredentialManagement | Registration, sign-in, sign-out, verification and credential changes |
 | IMultiSessionService | Optional AddAuthMultiSession registration. ListDeviceSessionsAsync returns held accounts. Pass a DeviceSessionRequest with the public session ID to SetActiveSessionAsync or RevokeDeviceSessionAsync. SignOutAsync ends all held sessions in this client. |
 | ISessionService, IApplicationTokenService | Current session, devices, revocation, renewal and application JWT exchange |
-| IProviderTokenService | Linked accounts and delegated Google or Microsoft API access |
+| IProviderTokenService | Linked accounts and delegated provider API access |
 | ITwoFactorService | Enrollment, challenges, OTP delivery, device trust, provisioning and recovery code replacement |
 | ITwoFactorServerService | Server TOTP generation and confirmed owner access to unused recovery codes |
 | ISocialLoginService | Enabled providers, authorization URL, callback and mailbox confirmation |
@@ -167,7 +167,9 @@ Enable assertion services with `AddAuthJwt(new JwtOptions { Issuer = "https://{t
 
 Application token operations emit application-token.exchange and application-token.refresh audit events. Cookie renewal uses ISessionService.RefreshSessionAsync and /refresh-session.
 
-Provider operations require AddSocialLogin, a live tenant session and an enabled connection. The two token POST routes take `{"accountId":"<local GUID>"}` or `{"providerId":"google"}` or `{"providerId":"microsoft"}`. When both selectors are supplied they must match the same account. A local bearer alone cannot obtain provider access. The demo proxy keeps these token routes off the browser allowlist. Prefer using the service directly in the application backend.
+Configure `SocialPolicy.GenericOAuth` with trusted provider IDs, server credentials and HTTPS endpoints. Apply GenericOAuth after JwtSigningKeys. Use ISocialLoginService.StartAsync and CompleteAsync in the same client scope. Use GetLogoutUrlAsync before local sign-out to obtain a linked provider's end-session URL.
+
+Provider operations require AddSocialLogin or AddGenericOAuth, a live tenant session and an enabled connection. The two token POST routes take `{"accountId":"<local GUID>"}` or `{"providerId":"google"}` or another configured provider ID. When both selectors are supplied they must match the same account. A local bearer alone cannot obtain provider access. The demo proxy keeps these token routes off the browser allowlist. Prefer using the service directly in the application backend.
 
 ```csharp
 var providers = services.GetRequiredService<IProviderTokenService>();

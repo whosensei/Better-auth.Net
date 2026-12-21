@@ -11,7 +11,7 @@ internal static class TenantPolicyMapper
         new(t.PasswordLifetimeSeconds, t.FailureLimit, t.FailureWindowMinutes, t.LockDurationMinutes),
         new(t.RequestLimit, t.SensitiveRequestLimit, t.DeliveryLimit, t.RequestWindowSeconds),
         new(t.SessionLifetimeMinutes, t.MaximumSessionMinutes, t.AccessTokenMinutes),
-        new(t.TrustedDeviceMinutes, t.AllowRecoveryCodes), new(t.CheckPwnedPasswords))
+        new(t.TrustedDeviceMinutes, t.AllowRecoveryCodes), new(t.CheckPwnedPasswords), t.GenericOAuthEnabled)
     {
         FirstLoginSsoDomains = enterprise.SelectMany(p => p.FirstLoginDomains).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
     };

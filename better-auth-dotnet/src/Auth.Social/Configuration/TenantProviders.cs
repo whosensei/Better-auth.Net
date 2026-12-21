@@ -7,7 +7,12 @@ internal sealed class TenantProviders(IPluginTenant tenant, IOptionsSnapshot<Soc
     private readonly Lazy<Provider[]> configured = new(() =>
     {
         var policy = options.Value.ForTenant(tenant.Id, tenant.Slug);
-        return new[] { "google", "microsoft" }.Select(name => Provider.Resolve(policy, name)).OfType<Provider>().ToArray();
+        if (policy == null) return [];
+        var providers = new[] { "google", "microsoft" }.Select(name => Provider.Resolve(policy, name)).OfType<Provider>()
+            .Concat(policy.GenericOAuth.Select(config => Provider.Create(policy, config))).ToArray();
+        if (providers.Select(p => p.Name).Distinct().Count() != providers.Length)
+            throw new InvalidOperationException("Duplicate OAuth provider ID.");
+        return providers;
     });
 
     private IEnumerable<Provider> Active => configured.Value.Where(provider => tenant.ProviderEnabled(provider.Name));

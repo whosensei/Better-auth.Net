@@ -296,3 +296,51 @@ if (signed.Value is { } assertion)
 `KeyId` pins a live key. A missing or retired ID fails without generating a replacement. An optional audience must be configured. A lifetime override can only shorten the configured lifetime. Verification checks the tenant, registered claims and signature using the current key set. Assertions are separate from the ASP.NET session authentication scheme.
 
 To replace persistence, register a scoped `IJwtKeyStore` after AddAuth and preserve tenant filtering and atomic creation. For external signing, supply both `RemoteKeys` and `Sign`. Fetch public keys through a trusted tenant-specific adapter, return the preferred signing key first and mark grace keys with CanSign set to false. The signer receives the tenant, public key and exact signing input and returns raw signature bytes. The plugin checks the result before returning it. The adapter owns remote authentication, timeouts, cache refresh and retirement. Token headers never select a remote URL.
+
+## Generic OAuth
+
+Use Auth.Social to sign in through an external OAuth 2.0 or OpenID Connect client. Apply the `GenericOAuth` SQL migration after `JwtSigningKeys` before upgrading the host. It widens provider IDs in requests, connections and audit events to 64 characters. It adds a nullable tenant setting. Existing Google and Microsoft IDs and session bindings are unchanged. Back up the database before rollout. Downgrade is blocked if any stored provider ID exceeds 16 characters.
+
+Configure a single registry after AddAuth. Resolve credentials from the host's secret store. Keep the Data Protection keys shared across replicas for delegated grants. Register an email sender for local mailbox confirmation and Auth.TwoFactor for the default MFA policy.
+
+```csharp
+using Auth.Social;
+
+builder.Services.AddGenericOAuth(options =>
+{
+    options.ForTenant = (_, slug) => slug == "studio" ? new SocialPolicy
+    {
+        Callback = new Uri("https://studio.example.test/auth/callback"),
+        GenericOAuth =
+        [
+            OAuthPresets.Keycloak(new Uri("https://id.example.test/realms/studio"),
+                new ProviderCredentials(clientId, clientSecret)) with
+            {
+                AuthorizationParameters = new Dictionary<string, string> { ["prompt"] = "select_account" }
+            }
+        ]
+    } : null;
+});
+```
+
+If you already call AddSocialLogin, populate GenericOAuth on that same SocialPolicy. Both registrations use the same services. IDs use lowercase ASCII letters, digits, hyphens and underscores. The IDs google and microsoft are reserved. Set genericOAuthEnabled to false in tenant settings to disable all generic providers. Null inherits host configuration. Removing a client or changing its configuration hash invalidates pending flows and prevents access through that binding. Increment Revision when changing mapping or transport callbacks.
+
+### Sign in and link accounts
+
+1. GET `/api/auth/social/providers` on the tenant host. POST `{"provider":"keycloak"}` to `/api/auth/social/start` and navigate to the returned URL. The host issues single-use state, a nonce and S256 PKCE bound to a five-minute browser cookie. Always use the registered callback. A provider-specific Callback overrides the policy default.
+2. On the frontend, clear the callback URL and POST code, state and any returned iss value as issuer to `/api/auth/social/complete`. Reject duplicate fields and provider errors. FormPost uses the same completion request after a frontend form relay. Studio's /auth/form-post illustrates a 303 redirect with a fragment. Never log codes or pass them to another origin.
+3. Complete socialVerificationRequired through `/api/auth/social/confirm-email` and twoFactorRequired through the returned MFA challenge. An unverified address requires local confirmation. Enable TrustVerifiedEmail only for providers authorized to attest to that mailbox. A matching address alone never links an existing user.
+4. For explicit linking, send link and currentPassword on start from the verified owner's session. For invitations supply invitationToken. DisableSignUp blocks new registration. DisableImplicitSignUp requires requestSignUp on start or an invitation. Tenant registration restrictions always apply.
+5. POST `{"providerId":"keycloak"}` to `/api/auth/social/logout-url` while signed in with a linked account. Save the URL, sign out locally, then navigate there for provider logout. The host can set EndSession, PostLogoutRedirect or DisableProviderLogout. Local sign-out alone does not end the provider session.
+
+AllowIdpInitiated accepts an exact issuer hint on start from a trusted initiation page. This begins a new flow. Unsolicited callbacks cannot create a session. AllowDirectIdToken accepts idToken in place of code on completion only for a configured asymmetric OIDC client. Use the nonce and state issued by start. Direct sign-in does not create a delegated grant.
+
+### Provider configuration
+
+The defaults use OIDC discovery under Issuer with exact issuer matching and RS256. Pin Authorization, Token and Jwks for explicit endpoints. Discovered destinations must share the issuer origin or an entry in DiscoveryOrigins. Supply trusted HTTPS endpoints and keep redirects disabled. Discovery and signing keys are cached for five minutes. Use IdTokenAlgorithm to pin PS256, ES256 or confidential HS256, HS384 and HS512 web clients. Symmetric keys must have at least 32, 48 and 64 bytes respectively. Discovery headers also apply to same-origin signing keys. FetchUserInfo requires the profile subject to match the signed sub.
+
+For plain OAuth, set OpenIdConnect to false and configure Authorization, Token and UserInfo or GetUserInfo. The default mapper uses id before sub, including numeric IDs. Override MapProfile for a stable account subject and custom claims. Generic connections are scoped by tenant, provider ID, issuer, client ID and subject. Changing identity mapping can require relinking.
+
+Use Scopes, AuthorizationParameters, BasicAuthentication, TokenParameters, DiscoveryHeaders and TokenHeaders for provider-specific requests. Headers are restricted to custom X- names and exclude X-Forwarded- names. Protected authorization fields cannot be overridden. Exchange receives a prepared HTTP request for code redemption and refresh. Its response must use standard token fields. AccessTokenLifetime supplies a fallback when expires_in is absent. Keep credentials out of request logs and browser responses. IProviderTokenService and ILinkedAccounts use the same tenant and owner checks as built-in providers.
+
+OAuthPresets includes Auth0, Gumroad, HubSpot, Keycloak, Line, MicrosoftEntraId, Okta, Patreon, Slack and Yandex. HubSpot requires a host-supplied token inspection callback so sensitive URLs stay out of the shared HTTP pipeline. Entra uses a single directory GUID. LINE web clients need a channel secret of at least 32 bytes. Check the provider's current consent and redirect settings before deployment.

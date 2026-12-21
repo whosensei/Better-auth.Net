@@ -7,7 +7,7 @@ internal sealed record OAuthGrant(string Access, DateTimeOffset? Expires, string
 {
     public override string ToString() => nameof(OAuthGrant);
 
-    internal static OAuthGrant? Read(JsonElement body, DateTimeOffset now, string requested)
+    internal static OAuthGrant? Read(JsonElement body, DateTimeOffset now, string requested, TimeSpan? fallback = null)
     {
         string? Text(string name) => body.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
             && !string.IsNullOrWhiteSpace(value.GetString()) ? value.GetString() : null;
@@ -19,7 +19,7 @@ internal sealed record OAuthGrant(string Access, DateTimeOffset? Expires, string
         }
 
         if (body.ValueKind != JsonValueKind.Object || Text("access_token") is not { } access) return null;
-        return new(access, Expiry("expires_in"), Text("refresh_token"), Expiry("refresh_token_expires_in"),
+        return new(access, Expiry("expires_in") ?? (fallback.HasValue ? now.Add(fallback.Value) : null), Text("refresh_token"), Expiry("refresh_token_expires_in"),
             (Text("scope") ?? requested).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
                 .Distinct(StringComparer.Ordinal).ToArray());
     }

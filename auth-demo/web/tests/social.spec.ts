@@ -94,3 +94,39 @@ test("a verified account can link Google and use it to sign in", async ({ page }
   await click("Unlink Google");
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
 });
+
+test("Generic OAuth form post adds an MFA-protected second account", async ({ page }) => {
+  const email = randomUUID() + "@example.test";
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.route("https://id.test/login**", async route => {
+    const query = new URL(route.request().url()).searchParams;
+    expect(query.get("response_mode")).toBe("form_post");
+    expect(query.get("prompt")).toBe("select_account");
+    expect(query.get("redirect_uri")).toBe("http://localhost:3210/auth/form-post");
+    const code = [query.get("nonce"), query.get("code_challenge"), email, "profile"].join("|");
+    await route.fulfill({ contentType: "text/html", body: `<form method="post" action="http://localhost:3210/auth/form-post">
+      <input name="state" value="${query.get("state")}"><input name="code" value="${code}">
+      </form><script>document.forms[0].submit()</script>` });
+  });
+  await page.goto("/");
+  await button("Create account").click();
+  await page.getByLabel("Full name").fill("Morgan");
+  await page.getByLabel("Email address").fill(randomUUID() + "@example.test");
+  await page.locator("#password").fill(randomUUID());
+  await button("Create account").click();
+  await expect(page.getByText("Welcome, Morgan")).toBeVisible();
+  await button("Switch accounts").click();
+  await button("Add account").click();
+  await button("Continue with Workspace Identity").click();
+  await page.getByText("Enter a setup key instead").click();
+  const secret = await page.locator("details code").innerText();
+  await page.getByLabel("Authenticator code").fill(authenticatorCode(secret));
+  await button("Verify code").click();
+  await button("I saved my codes").click();
+  await expect(page.getByText(email)).toBeVisible();
+  await button("Switch accounts").click();
+  await button("Switch to account").click();
+  await expect(page.getByText("Welcome, Morgan")).toBeVisible();
+  await button("Sign out").click();
+  await expect(page.getByText("Welcome back")).toBeVisible();
+});

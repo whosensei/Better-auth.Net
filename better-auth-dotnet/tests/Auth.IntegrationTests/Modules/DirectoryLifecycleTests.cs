@@ -26,9 +26,10 @@ public sealed partial class ModuleTests
             .UseSqlServer(connection.ConnectionString, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", "auth")).Options);
         await db.Database.MigrateAsync("20261213160000_EnterpriseLifecycle", Ct);
         var tenant = new Tenant { Slug = "upgrade", Active = true };
-        db.Tenants.Add(tenant);
-        await db.SaveChangesAsync(Ct);
-        (await db.BindAsync(tenant.Slug, Ct)).ShouldBeTrue();
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT auth.Tenants(Id, Slug, Active, AllowRegistration, AllowPassword)
+            VALUES ({tenant.Id}, {tenant.Slug}, 1, 0, 0)
+            """, Ct);
         var user = new User { TenantId = tenant.Id, Name = "Legacy", Email = "legacy@example.test" };
         // Seed the historical schema without referencing columns introduced in later migrations.
         await db.Database.ExecuteSqlInterpolatedAsync($"""
@@ -39,6 +40,8 @@ public sealed partial class ModuleTests
             VALUES ({tenant.Id}, N'staff', {user.Id}, N'legacy', 1, SYSUTCDATETIME(), SYSUTCDATETIME())
             """, Ct);
         await db.Database.MigrateAsync(Ct);
+        (await db.BindAsync(tenant.Slug, Ct)).ShouldBeTrue();
+        db.Current!.GenericOAuthEnabled.ShouldBeNull();
         (await db.Users.SingleAsync(Ct)).PhoneNumber.ShouldBeNull();
         var row = await db.Set<DirectoryUser>().SingleAsync(Ct);
         row.Email.ShouldBe(user.Email);

@@ -23,6 +23,8 @@ internal static class SocialRoutes
             service.ListProvidersAsync(http.RequestAborted).ToHttp(http));
         group.MapPost("/start", (ISocialLoginService service, StartSocialLogin input, HttpContext http) =>
             service.StartAsync(input, http.RequestAborted).ToHttp(http));
+        group.MapPost("/logout-url", (ISocialLoginService service, ProviderTokenRequest input, HttpContext http) =>
+            service.GetLogoutUrlAsync(input.ProviderId ?? "", http.RequestAborted).ToHttp(http));
         group.MapPost("/complete", (ISocialLoginService service, SocialCallback input, HttpContext http) =>
             service.CompleteAsync(input, http.RequestAborted).ToHttp(http));
         group.MapPost("/confirm-email", (ISocialLoginService service, ConfirmEmailRequest input, HttpContext http) =>

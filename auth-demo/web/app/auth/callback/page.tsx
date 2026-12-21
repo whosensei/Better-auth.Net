@@ -35,12 +35,12 @@ export default function SocialCallback() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    const query = new URLSearchParams(location.search);
+    const query = new URLSearchParams(location.search || location.hash.slice(1));
     history.replaceState(null, "", "/");
     const code = query.get("code");
     const state = query.get("state");
-    if (query.has("error") || !code || !state) setError("Sign-in was cancelled or expired.");
-    else void finish("complete", { code, state });
+    if (query.has("error") || !code || !state || ["state", "code", "iss"].some(key => query.getAll(key).length > 1)) setError("Sign-in was cancelled or expired.");
+    else void finish("complete", { code, state, issuer: query.get("iss") });
   }, []);
 
   if (challenge) return <TwoFactor initial={challenge} enabled={false} emailVerified

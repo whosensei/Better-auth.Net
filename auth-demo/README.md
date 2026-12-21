@@ -67,8 +67,11 @@ The regular demo hides providers without credentials. Register `http://localhost
 
 | Provider | Server environment variables |
 | --- | --- |
+| Generic OAuth via Keycloak | Social__Keycloak__Issuer, Social__Keycloak__ClientId, Social__Keycloak__ClientSecret |
 | Google | Social__Google__ClientId, Social__Google__ClientSecret |
 | Microsoft Entra | Social__Microsoft__ClientId, Social__Microsoft__ClientSecret, Social__Microsoft__DirectoryId |
+
+For Keycloak use the HTTPS realm issuer, register the exact callback and enable the authorization code flow. Studio requires local mailbox confirmation and MFA by default. Use **Generic OAuth login** in the tenant settings to disable generic clients together. The isolated social test host adds Workspace Identity, which exercises form POST, MFA and switching accounts.
 
 Microsoft requires an email claim for new users. The demo delivers mailbox confirmation codes to api/.test-inbox using the SocialRegistration purpose. Existing password users can verify their address and choose **Link a sign-in provider**. The demo requires local MFA for both providers.
 

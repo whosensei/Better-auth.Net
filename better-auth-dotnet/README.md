@@ -275,6 +275,10 @@ Only the newest challenge for a tenant account can complete. By default challeng
 
 Persist and protect the ASP.NET Core Data Protection key ring. Replicas of the same application must share keys and application name. Losing keys makes encrypted authenticator secrets unreadable. Keep old keys available through rotations. Use HTTPS and prevent caching of enrollment responses.
 
+## Generic OAuth
+
+Register `AddGenericOAuth` in Auth.Social or add `GenericOAuth` clients to an existing SocialPolicy. Apply the GenericOAuth migration before upgrading. See [configuration, provider presets and callback handling](docs/host-integration.md#generic-oauth).
+
 ## Google and Microsoft sign-in
 
 Reference [Auth.Social](src/Auth.Social/Auth.Social.csproj) and Auth.TwoFactor. Apply the TenantSocialAccounts and SocialSessionBinding migrations with the command above. Register after AddAuth and before building the host. Use an application-owned tenant configuration store and load secrets on the server.

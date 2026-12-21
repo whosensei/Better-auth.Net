@@ -15,7 +15,10 @@ internal sealed class SocialAccounts(IProvisioningPipeline provisioning, ISocial
         if (flow.InvitationHash != null && user != null) return new(409, null);
         if (user == null)
         {
-            if (identity.Email == null) return new(403, null);
+            if (provider.Generic?.DisableSignUp == true || identity.Email == null) return new(403, null);
+            if (provider.Generic?.DisableImplicitSignUp == true && flow.InvitationHash == null &&
+                flow.SubjectHash == null && flow.ConfigurationHash != provider.SignUpHash)
+                return new(403, null, "SIGN_UP_REQUIRED");
             var error = await registration.CheckAsync(identity.Email, flow.InvitationHash, ct);
             if (error != null) return error.As<SignInOutcome>();
             if (!identity.Verified && flow.InvitationHash == null)

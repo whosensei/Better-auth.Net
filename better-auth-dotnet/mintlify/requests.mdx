@@ -192,14 +192,14 @@ SignUpRequest(string? Email, string? Password, string? Name, string? PhoneNumber
 ## SocialCallback
 
 ```csharp
-SocialCallback(string? State, string? Code)
+SocialCallback(string? State, string? Code = null, string? IdToken = null, string? Issuer = null)
 ```
 
 ## StartSocialLogin
 
 ```csharp
 StartSocialLogin(string Provider, bool Link = false, string? CurrentPassword = null,
-    string? InvitationToken = null)
+    string? InvitationToken = null, string? Issuer = null, bool RequestSignUp = false)
 ```
 
 ## SuspensionRequest
@@ -215,7 +215,7 @@ TenantSettingsRequest(string RegistrationMode, bool? AllowPassword,
     bool? GoogleEnabled = null, bool? MicrosoftEnabled = null, bool? RequireMfa = null,
     bool? AllowTotp = null, bool? AllowEmailOtp = null, TenantPasswordPolicy? PasswordPolicy = null,
     RateLimitPolicy? RateLimits = null, SessionLimits? Sessions = null, FactorPolicy? Factors = null,
-    PasswordScreening? Screening = null)
+    PasswordScreening? Screening = null, bool? GenericOAuthEnabled = null)
 ```
 
 ## UnlinkRequest

@@ -11,6 +11,7 @@ export type Settings = Tenant & SecurityPolicies & {
   registrationMode: string;
   allowPassword: boolean;
   firstLoginSsoDomains?: string[];
+  genericOAuthEnabled: boolean | null;
   googleEnabled: boolean | null;
   microsoftEnabled: boolean | null;
   requireMfa: boolean | null;

@@ -925,8 +925,8 @@ namespace Auth.SqlServer.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Provider")
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<string>("SubjectHash")
                         .HasMaxLength(64)
@@ -1003,8 +1003,8 @@ namespace Auth.SqlServer.Migrations
 
                     b.Property<string>("Provider")
                         .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<string>("SubjectHash")
                         .HasMaxLength(64)
@@ -1060,6 +1060,9 @@ namespace Auth.SqlServer.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValue(10);
+
+                    b.Property<bool?>("GenericOAuthEnabled")
+                        .HasColumnType("bit");
 
                     b.Property<bool?>("GoogleEnabled")
                         .HasColumnType("bit");

@@ -64,5 +64,6 @@ internal sealed class SocialStore(AuthDb db, TimeProvider clock) : ISocialStore
     public Task<bool> IsEnabledAsync(string provider, CancellationToken cancellation) =>
         db.Tenants.AnyAsync(t => t.Id == db.Current!.Id && t.Active &&
             ((provider == "google" && t.GoogleEnabled != false) ||
-             (provider == "microsoft" && t.MicrosoftEnabled != false)), cancellation);
+             (provider == "microsoft" && t.MicrosoftEnabled != false) ||
+             (provider != "google" && provider != "microsoft" && t.GenericOAuthEnabled != false)), cancellation);
 }

@@ -76,7 +76,7 @@ Use the tenant host for these routes under /api/auth.
 
 1. GET /options to read the slug and public registration, password and invitation flags.
 2. For a password, POST `token`, `name` and `password` to /invitations/accept. The stored invitation supplies the address and user category. Possession of the emailed code verifies the address.
-3. For Google or Microsoft, POST `provider` and `invitationToken` to /social/start. Complete the normal provider callback. The provider email must match the invitation. The callback rechecks expiry, revocation and tenant policy.
+3. For Google, Microsoft or a configured Generic OAuth provider, POST `provider` and `invitationToken` to /social/start. Complete the normal provider callback. The provider email must match the invitation. The callback rechecks expiry, revocation and tenant policy.
 4. Complete any returned MFA enrollment or challenge. The account and invitation acceptance are saved together when the session or MFA challenge is saved. If MFA enrollment is interrupted, sign in again with the new credentials.
 
 The local demo uses an isolated test inbox. Before production use a protected delivery transport, HTTPS on separate hosts, protected Data Protection keys and host-level request limits. Deleting a tenant remains outside the user administration API.

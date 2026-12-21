@@ -16,7 +16,7 @@ internal sealed class SocialRequestConfiguration : IEntityTypeConfiguration<Soci
         builder.Property(x => x.Nonce).HasMaxLength(64);
         builder.Property(x => x.Email).HasMaxLength(254);
         builder.Property(x => x.Name).HasMaxLength(200);
-        builder.Property(x => x.Provider).HasMaxLength(16);
+        builder.Property(x => x.Provider).HasMaxLength(64);
         builder.Property(x => x.SubjectHash).HasMaxLength(64).IsUnicode(false);
     }
 }

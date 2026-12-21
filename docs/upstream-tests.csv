@@ -185,7 +185,7 @@ packages/better-auth/src/plugins/device-authorization/device-authorization.test.
 packages/better-auth/src/plugins/device-authorization/schema.test.ts,plugins,Review behavior,Pending,,Unverified
 packages/better-auth/src/plugins/email-otp/email-otp.attempts.test.ts,plugins,Review behavior,Partial,ModuleTests.EmailProofsAreBoundedAndCannotBeReused,Local scenarios only
 packages/better-auth/src/plugins/email-otp/email-otp.test.ts,plugins,Review behavior,Partial,ModuleTests.OtpConfirmationRespectsCredentialPurpose,Local scenarios only
-packages/better-auth/src/plugins/generic-oauth/generic-oauth.test.ts,plugins,Review behavior,Pending,,Unverified
+packages/better-auth/src/plugins/generic-oauth/generic-oauth.test.ts,plugins,Review behavior,Partial,Social/GenericOAuthTests.cs and Auth.UnitTests/GenericOAuthTests.cs and web/tests/social.spec.ts,See operation-parity.md for provider fixtures and live Keycloak scope
 packages/better-auth/src/plugins/haveibeenpwned/haveibeenpwned.test.ts,plugins,Review behavior,Partial,ScreeningTests.cs,Mocked padded range checks and offline rejection across credential flows.
 packages/better-auth/src/plugins/jwt/jwt.test.ts,plugins,Review behavior,Partial,Sessions/JwtPluginTests.cs and web/tests/jwt.spec.ts,See operation-parity.md for tenant and signing profile differences
 packages/better-auth/src/plugins/jwt/multi-alg.test.ts,plugins,Review behavior,Partial,Sessions/JwtPluginTests.cs and web/tests/jwt.spec.ts,See operation-parity.md for tenant and signing profile differences

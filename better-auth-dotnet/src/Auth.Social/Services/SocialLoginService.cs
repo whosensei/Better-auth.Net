@@ -11,6 +11,10 @@ internal sealed class SocialLoginService(IPluginRunner runner) : ISocialLoginSer
         runner.RunAsync<SocialStartHandler, SocialRedirect>(new("/social/start"),
             (handler, client, _) => handler.HandleAsync(request, client), cancellation);
 
+    public Task<AuthResult<SocialRedirect>> GetLogoutUrlAsync(string provider, CancellationToken cancellation = default) =>
+        runner.RunAsync<SocialLogoutHandler, SocialRedirect>(new("/social/logout-url"),
+            (handler, client, _) => handler.LogoutAsync(provider, client), cancellation);
+
     public Task<AuthResult<SignInOutcome>> CompleteAsync(SocialCallback input, CancellationToken cancellation = default) =>
         runner.RunAsync<SocialCallbackHandler, SignInOutcome>(new("/social/complete"),
             (handler, client, _) => handler.CompleteAsync(input, client), cancellation);

@@ -9,6 +9,9 @@ public interface ISocialLoginService
     /// <summary>Begin a provider authorization flow.</summary>
     Task<AuthResult<SocialRedirect>> StartAsync(StartSocialLogin request, CancellationToken cancellation = default);
 
+    /// <summary>Resolve the configured sign-out URL for a linked provider before local sign-out.</summary>
+    Task<AuthResult<SocialRedirect>> GetLogoutUrlAsync(string provider, CancellationToken cancellation = default);
+
     /// <summary>Redeem a single-use authorization code.</summary>
     Task<AuthResult<SignInOutcome>> CompleteAsync(SocialCallback input, CancellationToken cancellation = default);
 

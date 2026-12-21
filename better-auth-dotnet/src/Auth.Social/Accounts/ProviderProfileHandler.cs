@@ -3,13 +3,31 @@ using System.Text.Json;
 
 namespace Auth.Social;
 
-internal sealed class ProviderProfileHandler(ProviderTokenHandler tokens, IHttpClientFactory clients)
+internal sealed class ProviderProfileHandler(ProviderTokenHandler tokens, IHttpClientFactory clients, OAuthProtocol protocol)
 {
     internal async Task<AuthResult<ProviderProfile>> HandleAsync(ProviderTokenRequest request, IPluginClient client)
     {
         var result = await tokens.ResolveAsync(request, client, false);
         if (result.Value is not { } account) return new(result.StatusCode, null, result.ErrorCode);
         var provider = account.Provider;
+        if (provider.Generic != null)
+        {
+            var ct = client.Cancellation;
+            try
+            {
+                provider = await protocol.ResolveAsync(provider, ct);
+                using var backchannel = clients.CreateClient(SocialExtensions.HttpClientName);
+                var profile = await OAuthProtocol.ProfileAsync(backchannel, provider, account.Token.AccessToken, ct);
+                var identity = OAuthProtocol.Identity(provider, profile);
+                if (identity == null || identity.SubjectHash != account.SubjectHash)
+                    return new(502, null, "PROVIDER_IDENTITY_MISMATCH");
+                return new(200, new(account.Id, provider.Name, identity.Name, identity.Email, identity.Verified, profile.Image));
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested && OAuthProtocol.TransportFailure(ex))
+            {
+                return new(502, null, "PROVIDER_PROFILE_FAILED");
+            }
+        }
         var endpoint = provider.Name switch
         {
             "google" => "https://openidconnect.googleapis.com/v1/userinfo",

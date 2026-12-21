@@ -15,6 +15,6 @@ internal sealed class PluginTenant(AuthDb db, TenantCredentialPolicy credentials
     {
         "google" => Tenant.GoogleEnabled != false,
         "microsoft" => Tenant.MicrosoftEnabled != false,
-        _ => false
+        _ => Tenant.GenericOAuthEnabled != false
     };
 }

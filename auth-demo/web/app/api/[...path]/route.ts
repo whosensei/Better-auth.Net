@@ -3,7 +3,7 @@ import { backend, localTenant } from "../../../lib/backend";
 const routes = new Set([
   "guest/start", "guest/end",
   "update-user", "delete-user", "delete-user/confirm", "social/account-info",
-  "invitations/accept", "social/start", "social/unlink", "social/complete", "social/confirm-email",
+  "invitations/accept", "social/start", "social/logout-url", "social/unlink", "social/complete", "social/confirm-email",
   "two-factor/challenge", "two-factor/get-totp-uri", "two-factor/generate-backup-codes",
   "two-factor/verify-totp", "two-factor/verify-otp", "two-factor/verify-backup-code",
   "two-factor/send-otp", "two-factor/enable", "two-factor/disable", "two-factor/forget-devices",

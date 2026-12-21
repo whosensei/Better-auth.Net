@@ -24,12 +24,23 @@ internal sealed class TestProvider(TestSigningKeys? signing = null, SecurityKey?
     private static readonly TestSigningKeys DefaultKeys = new();
     private RsaSecurityKey Key => (signing ?? DefaultKeys).Current;
 
-    internal static SocialPolicy Policy(Uri callback, bool require = true) => new()
+    internal static SocialPolicy Policy(Uri callback, bool require = true, bool generic = false) => new()
     {
+        GenericOAuth = generic ? [TestOAuth() with
+        {
+            Callback = new Uri(callback, "/auth/form-post"), FormPost = true
+        }] : [],
         Callback = callback, Google = new("google-test", "fixture-secret") { RequestOfflineAccess = true },
         Microsoft = new("microsoft-test", "fixture-secret"), MicrosoftDirectoryId = DirectoryId,
         RequireMfa = require
     };
+
+    internal static GenericOAuthProvider TestOAuth() =>
+        new("workspace-identity", new("google-test", "fixture-secret"), new("https://accounts.google.com"))
+        {
+            DiscoveryOrigins = [new("https://id.test")], TrustVerifiedEmail = true, FetchUserInfo = true,
+            UserInfo = new("https://id.test/userinfo"), AuthorizationParameters = new Dictionary<string, string> { ["prompt"] = "select_account" }
+        };
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
     {
@@ -37,7 +48,7 @@ internal sealed class TestProvider(TestSigningKeys? signing = null, SecurityKey?
         {
             if (request.RequestUri!.AbsolutePath == "/.well-known/openid-configuration")
                 return Json(new { issuer = "https://accounts.google.com", authorization_endpoint = "https://id.test/login",
-                    token_endpoint = "https://id.test/token", jwks_uri = "https://id.test/keys" });
+                    token_endpoint = "https://id.test/token", jwks_uri = "https://id.test/keys", end_session_endpoint = "https://id.test/logout" });
             if (request.RequestUri.AbsolutePath.EndsWith("/userinfo", StringComparison.Ordinal))
             {
                 var header = request.Headers.Authorization;

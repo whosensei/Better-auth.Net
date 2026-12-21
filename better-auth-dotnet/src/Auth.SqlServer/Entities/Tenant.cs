@@ -7,6 +7,7 @@ internal sealed class Tenant
     public bool Active { get; set; }
     public bool AllowRegistration { get; set; }
     public bool InvitationOnly { get; set; }
+    public bool? GenericOAuthEnabled { get; set; }
     public bool? GoogleEnabled { get; set; }
     public bool? MicrosoftEnabled { get; set; }
     public bool? RequireMfa { get; set; }

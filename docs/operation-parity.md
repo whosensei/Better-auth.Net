@@ -66,8 +66,8 @@ Use IApplicationTokenService for local JWT exchange and rotation and IProviderTo
 
 | Operation | Status | Port and follow-up | Review |
 |---|---|---|---|
-| signInSocial | Partial | Social start, Google and Microsoft authorization code flows. No general ID-token sign-in or arbitrary scopes | A · Open |
-| callbackOAuth | Different | Browser relays the code and state to social/complete | A · Open |
+| signInSocial | Different | Built-ins and tenant Generic OAuth registry. Direct OIDC requires explicit opt-in, state and nonce. Host chooses scopes | A · [OAuth review](#generic-oauth) |
+| callbackOAuth | Different | Browser relays query or form POST to social/complete. No caller-supplied redirect | A · [OAuth review](#generic-oauth) |
 | getSession | Present | ISessionService.GetSessionAsync with tenant-bound session lookup | C · Verify cases |
 | signOut | Present | IAuthService.SignOutAsync | C · Verify cases |
 | signUpEmail | Partial | SignUpAsync requires a name. No per-login rememberMe or callbackURL | C · Open |
@@ -88,7 +88,7 @@ Use IApplicationTokenService for local JWT exchange and rotation and IProviderTo
 | revokeSession | Different | Public session ID instead of a session token | C · Open |
 | revokeSessions | Present | RevokeAllSessionsAsync | C · Verify cases |
 | revokeOtherSessions | Present | RevokeOtherSessionsAsync | C · Verify cases |
-| linkSocialAccount | Partial | Google and Microsoft code flow with original session, matching address and mailbox proof. No direct ID-token link, arbitrary scopes or auto-link | A · Open |
+| linkSocialAccount | Different | Linking requires the original session, matching address and mailbox proof. No implicit account merges | A · [OAuth review](#generic-oauth) |
 | listUserAccounts | Different | ILinkedAccounts.ListAsync returns local IDs, providers, link dates and scopes. Passwords live on the user record. Provider subjects stay hashed | A · Verify cases |
 | deleteUserCallback | Different | ConfirmDeletionAsync accepts an expiring single-use POST code in a live owner session. No GET callback or redirect | B · Verify cases |
 | unlinkAccount | Different | UnlinkAsync takes the local account ID. Requires ownership proof, keeps one usable method and invalidates all sessions | A · Verify cases |
@@ -206,3 +206,24 @@ Normalization uses operation state and a request-local selection. The host's raw
 | sign-overrides.test.ts | Public callers cannot supply signing inputs. Server code can pin a live ID or choose a configured algorithm and audience, and shorten the lifetime. Unknown IDs, mismatched algorithms and overrides of registered identity or time claims fail. |
 
 The library defaults to a minimal payload and disables the session response header unless enabled. Verification accepts the plugin's compact JWT profile and rechecks the configured key source. The bearer authentication scheme continues to use session-backed access tokens. See [host configuration](../better-auth-dotnet/docs/host-integration.md#publicly-verifiable-tenant-jwts) for expiry and revocation semantics.
+
+## Generic OAuth
+
+The [upstream plugin](../better-auth-main/packages/better-auth/src/plugins/generic-oauth/index.ts) uses shared social operations. The port extends Auth.Social and keeps its same-origin frontend callback contract. [Host configuration](../better-auth-dotnet/docs/host-integration.md#generic-oauth) covers the API and migration. This is client login to an external provider. It does not host an OAuth authorization server.
+
+The ranges refer to the [1.7.30 test suite](../better-auth-main/packages/better-auth/src/plugins/generic-oauth/generic-oauth.test.ts). They group variants of the same contract. See [SQL provider cases](../better-auth-dotnet/tests/Auth.IntegrationTests/Social/GenericOAuthTests.cs), [preset cases](../better-auth-dotnet/tests/Auth.UnitTests/GenericOAuthTests.cs) and [Studio browser cases](../auth-demo/web/tests/social.spec.ts).
+
+| Upstream cases | Port decision and local evidence |
+| --- | --- |
+| 50–1168, logout, state, login, credentials and refresh | GenericDiscoveryBindsSessionProfileLogoutAndTenantPolicy and PlainOAuthUsesNumericIdentityBasicAuthenticationAndProtectedRefresh. Provider logout returns a configured URL. The caller signs out locally. State lives in SQL with a browser proof. Data Protection secures provider grants. Stateless JWE account cookies are outside the SQL contract. |
+| 1169–1720, registration, linking, callbacks and failure handling | DisableSignUp and DisableImplicitSignUp work alongside invitations and local restrictions. DirectTokenRequiresExplicitOptInFreshNonceAndSignUpConsent exercises sign-up consent. Account ownership stays explicit. Existing [linking tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Social/AccountManagementTests.cs) cover the shared service. Hosts render failures rather than forwarding arbitrary error redirects. |
+| 1721–3102, account identity and profile mapping | Plain OAuth uses id before sub and supports integer IDs. MapProfile can select a custom stable identity. OIDC requires signed sub and matching UserInfo sub. Missing or mismatched identity fails closed. UserInfo without a sub cannot establish an OIDC binding. No email auto-link or automatic overwriting of existing user profiles. |
+| 3103–3950, provider helpers | PresetsUseDistinctProviderIdsAndNormalizeProviderProfiles covers ten presets. GenericKeycloakInterop uses a live realm. Entra requires a single directory GUID. HubSpot needs a host-supplied introspection transport. |
+| 3951–4687, custom token exchange, duplicate IDs, state, scopes and client authentication | Exchange supports nonstandard transports. Built-in requests use POST and HTTP Basic or body credentials. Public clients and built-in client assertions are outside the generic client contract. The [unsafe configuration tests](../better-auth-dotnet/tests/Auth.UnitTests/GenericOAuthTests.cs) cover reserved IDs and parameters. Duplicate IDs fail configuration. Scopes and display labels are host-owned. |
+| 4688–4943, IdP initiation and profile validation | AllowIdpInitiated permits an exact issuer hint on a new start. The frontend handles initiation. Stateless unsolicited responses never issue sessions. Hosts can validate profile shape in MapProfile. |
+| 4944–6129, verified ID tokens and explicit endpoints | GenericDiscoveryAndCallbackRejectUntrustedOriginsChangedPolicyAndIdentityMismatch and DirectTokenRequiresExplicitOptInFreshNonceAndSignUpConsent. Verification, single client audience, nonce and PKCE are mandatory for OIDC sign-in. Direct tokens never import browser-supplied provider access credentials. No decode-only mode. |
+| 6130–6638, discovery headers, retry, recovery and changing algorithms | Discovery runs on demand. Transport failures do not prevent another provider from starting. Discovery headers apply to the configured discovery URL and same-origin JWKS. No redirect following, popup route or automatic algorithm change. Public JWKS must be readable independently. |
+| 6639–7531, symmetric ID tokens and verified mailbox claims | HS256, HS384 and HS512 use a dedicated pinned mode with at least 32, 48 or 64 secret bytes. Direct submission is disabled. Only literal JSON true from a trusted profile source bypasses local confirmation. |
+| 7532 onward, dynamic base URLs | Fixed tenant or provider callback URLs replace dynamic composition. The Studio test exercises an explicit form POST relay and MFA with a second account. |
+
+No live checks were made against the other nine presets. The TypeScript suites and real provider consent, secret rotation and browser-driven provider logout remain separate interoperability work.

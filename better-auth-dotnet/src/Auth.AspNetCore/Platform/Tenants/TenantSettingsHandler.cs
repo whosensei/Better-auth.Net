@@ -25,9 +25,12 @@ internal sealed class TenantSettingsHandler(
         var configured = providers.SelectMany(p => p.ConfiguredNames).ToHashSet();
         var google = configured.Contains("google");
         var microsoft = configured.Contains("microsoft");
-        if ((input.GoogleEnabled == true && !google) || (input.MicrosoftEnabled == true && !microsoft) ||
+        var generic = configured.Any(name => name is not ("google" or "microsoft"));
+        if ((input.GenericOAuthEnabled == true && !generic) ||
+            (input.GoogleEnabled == true && !google) || (input.MicrosoftEnabled == true && !microsoft) ||
             (!input.AllowPassword.Value && !(google && input.GoogleEnabled != false) &&
-                !(microsoft && input.MicrosoftEnabled != false) && !enterprise.Any(p => p.FirstLoginDomains.Any())))
+                !(microsoft && input.MicrosoftEnabled != false) && !(generic && input.GenericOAuthEnabled != false) &&
+                !enterprise.Any(p => p.FirstLoginDomains.Any())))
             return new(400, null);
 
         var gate = gates.SingleOrDefault();
@@ -42,6 +45,7 @@ internal sealed class TenantSettingsHandler(
         tenant.AllowRegistration = input.RegistrationMode == RegistrationMode.Public;
         tenant.InvitationOnly = input.RegistrationMode == RegistrationMode.InvitationOnly;
         tenant.AllowPassword = input.AllowPassword.Value;
+        tenant.GenericOAuthEnabled = input.GenericOAuthEnabled;
         tenant.GoogleEnabled = input.GoogleEnabled;
         tenant.MicrosoftEnabled = input.MicrosoftEnabled;
         tenant.RequireMfa = input.RequireMfa;

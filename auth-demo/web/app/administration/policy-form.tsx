@@ -12,7 +12,7 @@ export function RegistrationMode({ value }: { value: string }) {
 }
 
 const flags = {
-  googleEnabled: "Google login", microsoftEnabled: "Microsoft login", requireMfa: "Require MFA",
+  genericOAuthEnabled: "Generic OAuth login", googleEnabled: "Google login", microsoftEnabled: "Microsoft login", requireMfa: "Require MFA",
   allowTotp: "Authenticator app", allowEmailOtp: "Email OTP"
 };
 
