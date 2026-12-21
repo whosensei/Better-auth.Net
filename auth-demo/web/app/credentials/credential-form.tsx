@@ -1,3 +1,4 @@
+import { credentialHeaders } from "../../lib/recaptcha";
 import { securityMessage } from "../../lib/security-message";
 import { useState, type FormEvent } from "react";
 import { steps, nextStep, type Step } from "./steps";
@@ -22,7 +23,7 @@ export default function CredentialForm({ action, email, cancel }: Props) {
     try {
       const response = await fetch("/api/auth/" + route, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await credentialHeaders(route),
         body: JSON.stringify(Object.fromEntries(data)),
       });
       if (!response.ok) {
@@ -46,7 +47,8 @@ export default function CredentialForm({ action, email, cancel }: Props) {
 
   return <form key={step} onSubmit={submit}>
     <h1>{title}</h1>
-    {step === "verify" && <p>Send a code to {email}.</p>}
+    {step === "verify" && (email ? <p>Send a code to {email}.</p>
+      : <label>Email address<input name="email" type="email" autoComplete="email" required /></label>)}
     {step === "recover" && <label>Email address<input name="email" type="email" autoComplete="email" required /></label>}
     {step === "email" && <label>New email address<input name="newEmail" type="email" required /></label>}
     {(step === "password" || step === "email") && <label>Current password

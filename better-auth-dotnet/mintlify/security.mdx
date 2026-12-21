@@ -59,3 +59,20 @@ Registration, administrator provisioning, invitations, password change, reset an
 The bundled offline list contains only 19 common values. Before production, supply a maintained corpus through `BlockedPasswordHashes` (uppercase SHA-256 hexadecimal of exact UTF-8 passwords) or enable `CheckPwnedPasswords`. The latter sends the first five SHA-1 hex characters to the [Pwned Passwords range service](https://haveibeenpwned.com/API/v3#PwnedPasswords), requests padding and compares suffixes locally. Review outbound telemetry and proxy logs for prefixes. Password storage continues to use ASP.NET Core Identity. An unavailable or malformed response blocks the change with HTTP 503 and `PASSWORD_CHECK_UNAVAILABLE`. Offline bootstrap throws on either failure.
 
 Tests use a simulated range service and real SQL Server. See [NIST password guidance](https://pages.nist.gov/800-63-4/sp800-63b.html) and [OWASP login throttling guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#login-throttling) when choosing deployment policies.
+
+## Google reCAPTCHA
+
+Register `AddGoogleRecaptcha` from Auth.Security separately from `AddAuthSecurity`. Return null to disable verification for a tenant. Supply the secret from server-side configuration.
+
+```csharp
+builder.Services.AddGoogleRecaptcha(slug => slug == "studio" ? new GoogleRecaptchaOptions
+{
+    SecretKey = secret,
+    AllowedHostnames = ["studio.example.com"],
+    Endpoints = ["/sign-in/email"],
+    ExpectedAction = _ => "sign_in",
+    MinScore = 0.5
+} : null);
+```
+
+Without an endpoint override the defaults are email registration, email and username sign-in, and password reset requests. For v3 use a separate expected action for each route. For v2 omit the action callback. Send a fresh proof in the `x-captcha-response` header. A missing proof returns 400, rejection returns 403 and a provider outage returns 503. Tenant web operations use these checks. Platform and trusted non-web clients are excluded.

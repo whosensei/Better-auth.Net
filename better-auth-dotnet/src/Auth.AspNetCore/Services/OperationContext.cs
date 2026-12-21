@@ -15,6 +15,7 @@ internal sealed class OperationContext(string host, string domain, IPAddress? ad
     internal string Domain => domain;
     internal IPAddress? Address => address;
     internal bool TrustedOrigin { get; init; } = true;
+    internal string? CaptchaResponse { get; init; }
     internal string? Authorization { get; init; }
     internal string UserAgent { get; init; } = "";
     internal string Route { get; init; } = "unknown";

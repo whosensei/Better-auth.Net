@@ -25,6 +25,7 @@ internal static class WebClient
             })
         {
             IsWeb = true,
+            CaptchaResponse = request.Headers["x-captcha-response"].ToString(),
             TrustedOrigin = RequestGuard.IsSameOriginHttps(http),
             Authorization = request.Headers.TryGetValue("Authorization", out var header) ? header.ToString() : null,
             UserAgent = request.Headers.UserAgent.ToString(),

@@ -96,8 +96,14 @@ Choose **Continue with phone** to register or sign in with a code, or use a pass
 
 The demo API registers Guest Access and creates its own feedback table. The Next.js proxy checks the browser origin and forwards start, end and feedback requests. With both servers running, run `pnpm test tests/guest.spec.ts` from web. The browser test loads the public rating choices twice, checks that workspace reports stay private, corrects an invalid rating, submits twice and verifies denial after ending the guest session. See [Feedback.cs](api/Feedback.cs) for validation and an application-owned SQL write.
 
+## Google reCAPTCHA v3
+
+The demo defaults to disabled. Register the browser hostname with Google and set the server-only environment variable `Recaptcha__SecretKey` before starting the API. Set `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` to the matching public site key before building the web app. Restart both processes after changes. Never put the secret in Next.js variables. Configure both sides together. A site key alone cannot enforce verification.
+
+The browser requests a fresh proof on email or username login, registration and password reset requests. The proxy forwards only the challenge header for these routes. The API checks the action, a minimum score of 0.5 and the local browser hostname. Use localhost for Studio. For other workspaces use the corresponding slug.localhost hostname. The admin host is excluded.
+
 ## Usernames
 
-The demo enables AddUsername for tenant accounts. Startup applies Usernames and TransientSessionCookies to the local demo database. Register with an optional username or use Edit profile to assign one. The registration form checks availability on blur. Sign in with email or username in the same field. Users can edit the display username independently. Platform login remains email-only.
+The demo enables AddUsername for tenant accounts. Startup applies Usernames and TransientSessionCookies to the local demo database. Register with an optional username or use Edit profile to assign one. The registration form checks availability on blur. Sign in with email or username in the same field. Users can edit the display username independently. Platform login remains email-only. When reCAPTCHA v3 is enabled the username action is sign_in_username.
 
 Run `pnpm test username.spec.ts` in web against the running servers to check registration, rename, rejection of the old identifier and case-insensitive sign-in.

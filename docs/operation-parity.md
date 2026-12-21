@@ -142,6 +142,10 @@ Use IApplicationTokenService for local JWT exchange and rotation and IProviderTo
 
 Compare registry names, including server-only functions, before signing off each capability. Link a positive test, denial test, tenant isolation test and intentional deviations for each applicable behaviour in the test inventory. Track unimplemented variants on the [roadmap](port-design.md). Respect existing scope exclusions.
 
+## Google reCAPTCHA
+
+The [Google handler](../better-auth-main/packages/better-auth/src/plugins/captcha/verify-handlers) and [upstream tests](../better-auth-main/packages/better-auth/src/plugins/captcha/captcha.test.ts) informed the [host integration](../better-auth-dotnet/docs/host-integration.md#optional-google-recaptcha). Only Google is implemented. The port uses a fixed Google endpoint, opt-in remote address, exact operation paths and a 503 outage response. Configuring a v3 action requires a score. Detached native clients and platform operations are outside the browser check. See [provider tests](../better-auth-dotnet/tests/Auth.UnitTests/Security/GoogleRecaptchaTests.cs) and [HTTP tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Security/RecaptchaTests.cs).
+
 ## Username
 
 Reviewed [upstream implementation](../better-auth-main/packages/better-auth/src/plugins/username/index.ts), [plugin cases](../better-auth-main/packages/better-auth/src/plugins/username/username.test.ts) and [admin cases](../better-auth-main/packages/better-auth/src/plugins/admin/admin-username.test.ts). See [host configuration](../better-auth-dotnet/docs/host-integration.md#username-sign-in) and [SQL integration cases](../better-auth-dotnet/tests/Auth.IntegrationTests/UsernameTests.cs).
@@ -153,6 +157,6 @@ Reviewed [upstream implementation](../better-auth-main/packages/better-auth/src/
 | Immutability including first assignment, normalized empty strings and bearer callers | NativeClientCanAssignOnceAndAuthenticate, ApplicationBearerCannotBypassImmutableName, TenantIsolationRenameAndSessionOwnership |
 | Admin create and edit, same owner, duplicates, invalid names and partial updates | AdminNamesAndDuplicateProfileChangesAreTenantScoped, [admin browser flow](../auth-demo/web/tests/administration.spec.ts) |
 | Password limits and verification order, encoded callbacks, shared lockouts and MFA completion | VerificationAndPolicyAreCheckedAfterPassword, EmailAndUsernameShareOnePasswordBudget, MfaDelaysCallbackAndHonorsSessionCookieChoice |
-| Provider profile mapping | [UsernameMappingOnlyAppliesToNewSocialProfiles](../better-auth-dotnet/tests/Auth.IntegrationTests/Social/SocialTests.cs) |
+| Provider profile mapping and bot checks | [UsernameMappingOnlyAppliesToNewSocialProfiles](../better-auth-dotnet/tests/Auth.IntegrationTests/Social/SocialTests.cs), [EmailOperationsRequireProofBeforeWriting](../better-auth-dotnet/tests/Auth.IntegrationTests/Security/RecaptchaTests.cs) |
 
 The tenant host scopes every lookup and unique key. Platform administrators have separate email credentials. The canonical credential is the local user's password hash. Optional username login uses the existing session cookie and application bearer scheme. Raw session tokens stay out of JSON. Only local callback paths are accepted and redirect metadata is deferred until MFA completes. Host-managed email confirmation links use an encoded fragment and POST verification. The port uses fixed SQL columns and typed response fields. Disabling display storage skips writes and validation. Usernames are independent of the display name, permissions and directory membership.

@@ -49,6 +49,24 @@ builder.WebHost.ConfigureKestrel(server =>
         endpoint.UseHttps(System.Security.Cryptography.X509Certificates.X509Certificate2
             .CreateFromPemFile("../demo.crt", "../demo.key"))));
 
+if (builder.Configuration["Recaptcha:SecretKey"] is { } secret)
+{
+    if (string.IsNullOrWhiteSpace(secret)) throw new InvalidOperationException("Missing reCAPTCHA secret.");
+    builder.Services.AddGoogleRecaptcha(slug => new GoogleRecaptchaOptions
+    {
+        SecretKey = secret,
+        Endpoints = ["/sign-in/email", "/sign-in/username", "/sign-up/email", "/request-password-reset"],
+        AllowedHostnames = slug == "studio" ? ["localhost", "127.0.0.1", "studio.localhost"] : [slug + ".localhost"],
+        ExpectedAction = route => route switch
+        {
+            "/sign-in/username" => "sign_in_username",
+            "/sign-in/email" => "sign_in",
+            "/sign-up/email" => "sign_up",
+            "/request-password-reset" => "password_reset",
+            _ => throw new InvalidOperationException()
+        }
+    });
+}
 builder.Services.AddAuthSecurity(options =>
     options.UseConfiguration(builder.Configuration.GetSection("Security")));
 builder.Services.AddAuthentication("Auth").AddAuthSession();

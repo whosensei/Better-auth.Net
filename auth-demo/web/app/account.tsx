@@ -1,5 +1,6 @@
 "use client";
 
+import { credentialHeaders } from "../lib/recaptcha";
 import { securityMessage } from "../lib/security-message";
 import AcceptInvitation from "./invitations/accept-invitation";
 import PhoneForm from "./credentials/phone-form";
@@ -65,7 +66,7 @@ export default function Account({ user, options }: { user: User | null; options:
     try {
       const response = await fetch("/api/auth/" + action, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await credentialHeaders(action),
         body: JSON.stringify(Object.fromEntries(values)),
       });
       if (response.ok) {

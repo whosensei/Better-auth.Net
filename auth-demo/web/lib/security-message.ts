@@ -5,7 +5,7 @@ export async function securityMessage(response: Response, platform = false): Pro
       ? `Too many requests. Try again in ${seconds} seconds.`
       : "Too many requests. Wait before trying again.";
   }
-  if (response.status !== 422 && response.status !== 400 && response.status !== 403) return null;
+  if (response.status !== 422 && response.status !== 400 && response.status !== 403 && response.status !== 503) return null;
   const body = await response.json().catch(() => null);
   switch (body?.code) {
     case "USERNAME_IS_ALREADY_TAKEN":
@@ -18,6 +18,11 @@ export async function securityMessage(response: Response, platform = false): Pro
       return "Check the display username.";
     case "USERNAME_IS_IMMUTABLE":
       return "Your username cannot be changed.";
+    case "MISSING_RESPONSE":
+    case "VERIFICATION_FAILED":
+      return "The reCAPTCHA check failed. Please try again.";
+    case "CAPTCHA_UNAVAILABLE":
+      return "reCAPTCHA is temporarily unavailable. Please try again later.";
     case "PASSWORD_EXPIRED":
       return platform
         ? "Your administrator password has expired. Contact your platform operator."

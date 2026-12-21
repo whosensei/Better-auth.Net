@@ -3,7 +3,7 @@ using Auth.Core.Security;
 
 namespace Auth.AspNetCore;
 
-internal sealed class AuthProtection(IEnumerable<ISecurityGuard> guards)
+internal sealed class AuthProtection(IEnumerable<ISecurityGuard> guards, IEnumerable<ICaptchaVerifier> verifiers, Auth.SqlServer.AuthDb db)
 {
     private readonly ISecurityGuard? guard = guards.SingleOrDefault();
 
@@ -28,11 +28,21 @@ internal sealed class AuthProtection(IEnumerable<ISecurityGuard> guards)
     internal Task ClearFailuresAsync(string email, CancellationToken cancellation) =>
         guard?.ClearFailuresAsync(email, cancellation) ?? Task.CompletedTask;
 
-    internal Task<AuthFailure?> LimitAsync(OperationContext client, string? recipient, AuthOperation? operation = null) =>
-        CheckAsync(guard?.LimitAsync(new SecurityRequest(client.Address, operation?.Route ?? client.Route,
+    internal async Task<AuthFailure?> LimitAsync(OperationContext client, string? recipient, AuthOperation? operation = null)
+    {
+        var limited = await CheckAsync(guard?.LimitAsync(new SecurityRequest(client.Address, operation?.Route ?? client.Route,
             operation?.Write ?? client.Write, operation is { Audience: not Audience.Tenant },
             operation?.Route.StartsWith("/phone-number/", StringComparison.Ordinal) == true
                 ? recipient : AccountEmail.Normalize(recipient)), client.Cancellation));
+        if (limited != null || !client.IsWeb || operation is { Audience: not Audience.Tenant } ||
+            verifiers.SingleOrDefault() is not { } verifier || db.Current == null) return limited;
+
+        var route = operation?.Route ?? client.Route;
+        if (operation == null && route.StartsWith("/api/auth/", StringComparison.Ordinal))
+            route = route["/api/auth".Length..];
+        return await CheckAsync(verifier.VerifyAsync(db.Current.Slug, route, client.CaptchaResponse,
+            client.Address, client.Cancellation));
+    }
 
     private static async Task<AuthFailure?> CheckAsync(Task<SecurityDenial?>? check) =>
         check != null && await check is { } denial ? new(denial.Status, denial.Code, denial.RetryAfter) : null;

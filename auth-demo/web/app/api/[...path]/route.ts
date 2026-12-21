@@ -27,7 +27,9 @@ export async function POST(request: Request) {
       request.headers.get("origin") !== "http://" + host) {
     return new Response(null, { status: 403 });
   }
-  return backend(path, request.headers.get("cookie") ?? "", await request.text(), request.headers.get("user-agent") ?? "");
+  return backend(path, request.headers.get("cookie") ?? "", await request.text(), request.headers.get("user-agent") ?? "",
+    /^\/api\/auth\/(sign-in\/email|sign-up\/email|request-password-reset)$/.test(path)
+      ? request.headers.get("x-captcha-response") : null);
 }
 
 export async function GET(request: Request) {

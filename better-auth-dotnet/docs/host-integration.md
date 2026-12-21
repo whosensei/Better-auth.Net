@@ -140,6 +140,32 @@ If options returns 404, check DNS, the actual Host header, parent domain and act
 - Review [security settings](security.md), configure durable shared Data Protection keys for replicas and provide a real [email sender](using-services.md) before enabling email flows. Keep test inboxes and credentials out of deployments.
 - Register [optional modules](modules.md) before Build. Use [provisioning hooks](provisioning.md) for transactional host records. Test tenant separation, sign-out, failure paths and your actual providers before deployment.
 
+## Optional Google reCAPTCHA
+
+Reference Auth.Security and register independently of AddAuthSecurity. This example enables v3 for one tenant. Load the server key from secret configuration.
+
+```csharp
+var secret = builder.Configuration["Recaptcha:SecretKey"]
+    ?? throw new InvalidOperationException("Missing reCAPTCHA secret");
+builder.Services.AddGoogleRecaptcha(slug => slug == "studio" ? new GoogleRecaptchaOptions
+{
+    SecretKey = secret,
+    AllowedHostnames = ["studio.example.com"],
+    ExpectedAction = route => route switch
+    {
+        "/sign-in/email" => "sign_in",
+        "/sign-in/username" => "sign_in_username",
+        "/sign-up/email" => "sign_up",
+        "/request-password-reset" => "password_reset",
+        _ => throw new InvalidOperationException()
+    }
+} : null);
+```
+
+Send a fresh Google response in `x-captcha-response` for each submission. These four tenant paths are the defaults. Set `Endpoints` to replace them with exact operation paths relative to /api/auth. Match the browser action and hostname, even when a proxy changes the API host. For v3 configure `ExpectedAction` to require a score and the corresponding action. Scores below `MinScore` (default 0.5) fail. For v2 omit `ExpectedAction`. Set `SendRemoteIp` only if the connection address represents the client.
+
+The check runs after tenant binding and rate limiting. Missing proof returns 400, rejected proof returns 403 and verification outages return 503. The Google request times out after ten seconds. Non-web IAuthContext clients are trusted and skip this browser challenge. Never relay untrusted requests through a detached native client. Platform operations are excluded. No database migration is required.
+
 ## Username sign-in
 
 Apply the `Usernames` and `TransientSessionCookies` SQL migrations in order before deploying this library build, even when the routes are disabled. The first adds nullable account and MFA fields and a unique filtered index on tenant and canonical username. The second preserves browser-only cookies across renewal. Existing users retain email login and have no username until one is assigned. Existing sessions retain their prior persistence.
