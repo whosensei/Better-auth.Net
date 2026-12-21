@@ -230,3 +230,21 @@ The response header carries the same signed opaque credential as the host-only s
 | AllowCookieFallback | Defaults to true. A valid cookie wins against an invalid or revoked session bearer. Set false for clients that must reject an invalid session bearer even when a cookie is present. |
 
 Two distinct live session credentials return HTTP 400 with CONFLICTING_SESSION_CREDENTIALS before operation hooks, even for the same account. A matching pair is accepted. A live bearer wins over a stale cookie. Compact JWTs stay on the application JWT path with no cookie fallback. A JWT cannot renew a tenant session or be exchanged for another application token pair. The optional bearer extension accepts opaque identifiers issued by this .NET store. It does not import sessions from a TypeScript database.
+
+## Multiple accounts in one browser
+
+After AddAuth, opt in before building the host. MapAuth exposes the following tenant endpoints. No additional migration is needed. Persist the ASP.NET Core Data Protection key ring and share it across replicas of the same app.
+
+```csharp
+builder.Services.AddAuthMultiSession(maximumSessions: 5);
+```
+
+Sign in to each account on the same tenant host. Complete any MFA challenge before switching. Each successful login saves a protected HttpOnly cookie. Signing in again to the same account revokes its previous held session. The limit includes the active account and accepts 1 through 10. At capacity a new account revokes the oldest held session.
+
+| Method | Route | Behavior |
+| --- | --- | --- |
+| GET | `/api/auth/multi-session/list-device-sessions` | Returns an array of user and session pairs. Check session.isCurrent and use session.id for writes. |
+| POST | `/api/auth/multi-session/set-active` | Send `{"sessionId":"<guid>"}` to activate a held session without extending its lifetime. |
+| POST | `/api/auth/multi-session/revoke` | Send the same body to remove a held session. Removing the active account selects the first valid remaining slot or clears the login. |
+
+Use cookie requests without an Authorization header. An ID alone grants no access. A valid device cookie can restore a login even if the active cookie is missing. Switching affects all tabs on that host. Reload account data after a switch. POST `/api/auth/sign-out` revokes all held sessions for that browser and tenant. The separate `/api/auth/revoke-sessions` operation still targets one account across devices.

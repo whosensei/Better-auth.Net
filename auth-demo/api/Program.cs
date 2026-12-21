@@ -21,6 +21,7 @@ const string database = "StudioDemo";
 var sqlPort = builder.Configuration.GetValue("DemoSqlPort", 15439);
 var connection = $"Server=127.0.0.1,{sqlPort};Database={database};User Id=sa;Password={password};TrustServerCertificate=True";
 builder.Services.AddAuth(connection, "example.test");
+builder.Services.AddAuthMultiSession();
 builder.Services.Configure<AccountOptions>(options => options.AllowDeletion = (_, _) => true);
 builder.Services.AddUsername();
 if (builder.Configuration["Bearer:SigningKey"] is { } bearerKey)

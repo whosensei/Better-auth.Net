@@ -218,3 +218,7 @@ The Next.js production build passed. Desktop and mobile Playwright ran username,
 ## Session bearer transport — 2026-12-20 UTC
 
 The solution built successfully. Debug suites passed with 103 unit, 15 architecture, 6 plugin and 106 selected SQL integration tests. The SQL filter covered session bearer, sessions, direct services, usernames, two-factor, credentials and social login. The production demo web build passed. With a disposable key and signature enforcement enabled, 8 desktop and mobile Playwright cases passed across bearer, auth, username and device sessions. Mintlify validation and broken-link checks passed. No schema change, live provider test, upstream TypeScript run or full release coverage run was involved.
+
+## Multi-session — 2026-12-20 UTC
+
+Passed 26 SQL Server integration tests filtered to SessionTests and SessionBearerTests (including eight MultiSessionTests), 103 unit tests, 15 architecture tests and six plugin tests. The Next.js production build and eight Chrome desktop and mobile checks across auth.spec.ts, username.spec.ts and sessions.spec.ts passed against a disposable Studio SQL container. Mintlify validation and broken-link checks passed with Node 22. This focused run excluded the full integration suite, live providers, upstream TypeScript tests and package release checks.

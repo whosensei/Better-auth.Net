@@ -48,3 +48,21 @@ Successful session issuance or renewal returns a signed credential in `set-auth-
 By default unsigned session values are accepted. RequireSignature also rejects legacy unsigned cookies. PreviousSigningKeys supports rollover. A live cookie survives an invalid session bearer unless AllowCookieFallback is false. Two different live sessions return 400 with CONFLICTING_SESSION_CREDENTIALS. Compact application JWTs never use cookie fallback.
 
 A browser that reads the response header can access the full session credential. Keep this header out of browser proxies and logs. Native hosts can use a scoped SessionBearerClient with IAuthContext.
+
+## Multiple accounts in one browser
+
+After AddAuth, opt in before building the host. MapAuth exposes the following tenant endpoints. No additional migration is needed. Persist the ASP.NET Core Data Protection key ring and share it across replicas of the same app.
+
+```csharp
+builder.Services.AddAuthMultiSession(maximumSessions: 5);
+```
+
+Sign in to each account on the same tenant host. Complete any MFA challenge before switching. Each successful login saves a protected HttpOnly cookie. Signing in again to the same account revokes its previous held session. The limit includes the active account and accepts 1 through 10. At capacity a new account revokes the oldest held session.
+
+| Method | Route | Behavior |
+| --- | --- | --- |
+| GET | `/api/auth/multi-session/list-device-sessions` | Returns an array of user and session pairs. Check session.isCurrent and use session.id for writes. |
+| POST | `/api/auth/multi-session/set-active` | Send `{"sessionId":"<guid>"}` to activate a held session without extending its lifetime. |
+| POST | `/api/auth/multi-session/revoke` | Send the same body to remove a held session. Removing the active account selects the first valid remaining slot or clears the login. |
+
+Use cookie requests without an Authorization header. An ID alone grants no access. A valid device cookie can restore a login even if the active cookie is missing. Switching affects all tabs on that host. Reload account data after a switch. POST `/api/auth/sign-out` revokes all held sessions for that browser and tenant. The separate `/api/auth/revoke-sessions` operation still targets one account across devices.

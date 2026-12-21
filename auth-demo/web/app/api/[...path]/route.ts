@@ -7,7 +7,7 @@ const routes = new Set([
   "two-factor/challenge", "two-factor/get-totp-uri", "two-factor/generate-backup-codes",
   "two-factor/verify-totp", "two-factor/verify-otp", "two-factor/verify-backup-code",
   "two-factor/send-otp", "two-factor/enable", "two-factor/disable", "two-factor/forget-devices",
-  "refresh-session", "revoke-session", "revoke-other-sessions", "revoke-sessions",
+  "multi-session/set-active", "multi-session/revoke", "refresh-session", "revoke-session", "revoke-other-sessions", "revoke-sessions",
   "phone-number/send-otp", "phone-number/verify", "sign-in/phone-number", "phone-number/remove",
   "phone-number/request-password-reset", "phone-number/reset-password",
   "sign-in/email-otp", "email-otp/send-verification-otp", "api-key/create", "api-key/update", "api-key/delete",
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   const path = new URL(request.url).pathname;
-  if (!platformRead.test(path) && !["/api/feedback/ratings", "/api/auth/api-key/list", "/api/auth/options", "/api/auth/two-factor/methods", "/api/auth/social/providers", "/api/auth/social/accounts", "/api/auth/list-sessions", "/api/workspace/reports", "/api/workspace/billing"].includes(path))
+  if (!platformRead.test(path) && !["/api/feedback/ratings", "/api/auth/api-key/list", "/api/auth/options", "/api/auth/two-factor/methods", "/api/auth/social/providers", "/api/auth/social/accounts", "/api/auth/list-sessions", "/api/auth/multi-session/list-device-sessions", "/api/workspace/reports", "/api/workspace/billing"].includes(path))
     return new Response(null, { status: 404 });
   const query = new URL(request.url).searchParams;
   if (platformRead.test(path) && path.endsWith("/users")) {

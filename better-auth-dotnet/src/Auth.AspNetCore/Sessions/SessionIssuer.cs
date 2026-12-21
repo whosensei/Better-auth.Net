@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Auth.AspNetCore;
 
 internal sealed class SessionIssuer(AuthDb db, TimeProvider clock, TenantSessionPolicy policy,
-    IEnumerable<ITwoFactorGate> gates, IEnumerable<IDirectorySignInPolicy> directories)
+    IEnumerable<ITwoFactorGate> gates, IEnumerable<IDirectorySignInPolicy> directories, MultiSession? device = null)
 {
     internal bool RequiresVerifiedEmail => gates.Any(gate => gate.RequiresVerifiedEmail);
 
@@ -72,6 +72,8 @@ internal sealed class SessionIssuer(AuthDb db, TimeProvider clock, TenantSession
             return new(401, null);
         }
 
+        if (device != null)
+            await device.RememberAsync(client, session, token, session.TransientCookie ? null : expires);
         client.Audit.Issued = true;
         SessionCookie.Write(client, token, session.TransientCookie ? null : expires);
         var response = ProfileMapping.Profile(user);

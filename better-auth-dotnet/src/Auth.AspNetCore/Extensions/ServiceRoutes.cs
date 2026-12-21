@@ -27,6 +27,15 @@ internal static class ServiceRoutes
         group.MapGet("/get-session", (ISessionService service, HttpContext http) =>
             service.GetSessionAsync(http.RequestAborted).ToHttp(http));
         var available = services.GetRequiredService<IServiceProviderIsService>();
+        if (available.IsService(typeof(IMultiSessionService)))
+        {
+            group.MapGet("/multi-session/list-device-sessions", (IMultiSessionService service, HttpContext http) =>
+                service.ListDeviceSessionsAsync(http.RequestAborted).ToHttp(http));
+            group.MapPost("/multi-session/set-active", (IMultiSessionService service, HttpContext http, DeviceSessionRequest request) =>
+                service.SetActiveSessionAsync(request, http.RequestAborted).ToHttp(http));
+            group.MapPost("/multi-session/revoke", (IMultiSessionService service, HttpContext http, DeviceSessionRequest request) =>
+                service.RevokeDeviceSessionAsync(request, http.RequestAborted).ToHttp(http));
+        }
         group.MapGet("/list-sessions", (ISessionService service, HttpContext http) =>
             service.ListSessionsAsync(http.RequestAborted).ToHttp(http));
         group.MapPost("/refresh-session", (ISessionService service, HttpContext http) =>

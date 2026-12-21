@@ -48,3 +48,29 @@ test("device management revokes sessions across independent cookie jars", async 
     await other.close();
   }
 });
+
+test("switch and remove accounts within one browser", async ({ page }) => {
+  async function register(name: string) {
+    await page.getByRole("button", { name: "Create account" }).click();
+    await page.getByLabel("Full name").fill(name);
+    await page.getByLabel("Email address").fill(randomUUID() + "@example.test");
+    await page.locator("#password").fill(randomUUID());
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page.getByText("Welcome, " + name)).toBeVisible();
+  }
+  await page.goto("/");
+  await register("Rory");
+  await page.getByText("Switch accounts").click();
+  await page.getByText("Add account").click();
+  await register("Casey");
+  await page.getByText("Switch accounts").click();
+  await page.getByText("Switch to account").click();
+  await expect(page.getByText("Welcome, Rory")).toBeVisible();
+  await page.getByText("Switch accounts").click();
+  await page.getByRole("listitem").filter({ hasText: "Rory" }).getByText("Remove from browser").click();
+  await expect(page.getByText("Welcome, Casey")).toBeVisible();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByText("Welcome back")).toBeVisible();
+  await page.getByText("Switch accounts").click();
+  await expect(page.getByText("No saved accounts.")).toBeVisible();
+});

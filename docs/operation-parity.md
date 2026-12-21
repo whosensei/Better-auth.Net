@@ -137,6 +137,9 @@ Use IApplicationTokenService for local JWT exchange and rotation and IProviderTo
 | verifyBackupCode | Present | verify-backup-code via VerifyAsync including sessionless sign-in proof | D · Verify cases |
 | generateBackupCodes | Present | GenerateBackupCodesAsync replaces the set atomically | D · Verify cases |
 | viewBackupCodes | Different | ITwoFactorServerService.ViewBackupCodesAsync requires the confirmed current owner | D · Verify cases |
+| listDeviceSessions | Different | Opt-in protected tenant cookies. At capacity revoke the oldest held login | C · [MultiSessionTests](../better-auth-dotnet/tests/Auth.IntegrationTests/Sessions/MultiSessionTests.cs) |
+| setActiveSession | Different | Public session ID plus a held cookie, including when the active cookie is missing | C · [MultiSessionTests](../better-auth-dotnet/tests/Auth.IntegrationTests/Sessions/MultiSessionTests.cs) |
+| revokeDeviceSession | Different | Select by public ID and held cookie. Removing the active session selects the first live slot | C · [MultiSessionTests](../better-auth-dotnet/tests/Auth.IntegrationTests/Sessions/MultiSessionTests.cs) |
 
 ## Review procedure
 
@@ -175,3 +178,14 @@ Reviewed the [upstream plugin](../better-auth-main/packages/better-auth/src/plug
 | Application JWT separation | JwtRemainsSeparateAndCannotUseCookieFallback |
 
 Normalization uses operation state and a request-local selection. The host's raw HTTP headers remain unchanged. There is no TypeScript cookie cache or secondary-storage-only mode in this port. Each operation rechecks the selected session in tenant-scoped SQL. The adapter retains __Host- cookies, reserves compact JWTs for the JWT codec and leaves SCIM directory credentials separate. Strict signature mode also rejects unsigned cookies. The signed header is intended for sessions issued by this .NET host.
+
+## Multi-session
+
+[Upstream cases](../better-auth-main/packages/better-auth/src/plugins/multi-session/multi-session.test.ts) and [rotation](../better-auth-main/packages/better-auth/src/plugins/multi-session/secret-rotation.test.ts) map to [MultiSessionTests](../better-auth-dotnet/tests/Auth.IntegrationTests/Sessions/MultiSessionTests.cs) and the [browser flows](../auth-demo/web/tests/sessions.spec.ts).
+
+| Behavior | .NET decision and coverage |
+| --- | --- |
+| Remember, list and switch | SessionIssuer saves completed logins. Each fixed cookie slot uses ASP.NET Core Data Protection scoped to the tenant and slot. The public GUID selects a held session. OnlyHeldTenantSessionsCanBeActivatedOrRevoked covers missing primary cookies, invalid proofs, tenant boundaries, no-store and fallback. |
+| Storage and capacity | SessionReader checks SQL directly on each call. Cache eviction cases have no separate cache path here. ReplacementCapacityAndSignOutInvalidateSavedCopies and DefaultLimitKeepsFiveAccountsAndSignOutPreservesOtherDevices cover replacement and revocation. At capacity the oldest session is revoked so the newest login remains switchable. |
+| Stale access | PolicyAndExpiryAreRecheckedBeforeSwitching, SuspendedAccountCannotBeListedOrSelected and ConcurrentSwitchCannotRestoreRevokedSessionOrAffectAnotherBrowser exercise live policy and revocation. |
+| Credentials and rotation | NativeClientCanSwitchSignedCookiesButExplicitBearerCannotSelectAccounts separates device possession from bearer credentials. RetainedProtectionKeysAllowSignOutAcrossRotation uses the host key ring. Keep prior decryption keys through the session lifetime. |

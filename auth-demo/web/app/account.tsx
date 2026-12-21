@@ -7,6 +7,7 @@ import PhoneForm from "./credentials/phone-form";
 import Profile from "./profile";
 import SocialButtons from "./social/social-buttons";
 import TwoFactor, { type Challenge } from "./two-factor/two-factor";
+import Accounts from "./sessions/accounts";
 import Devices from "./sessions/devices";
 import CredentialForm, { type AccountAction } from "./credentials/credential-form";
 import WorkspaceAccess, { type Access } from "./workspace-access";
@@ -17,7 +18,10 @@ type User = { username?: string; displayUsername?: string; phoneNumber?: string;
 
 type Options = { slug: string; allowPassword: boolean; allowRegistration: boolean; allowInvitations: boolean };
 
-export default function Account({ user, options }: { user: User | null; options: Options }) {
+export default function Account({ user: signedIn, options }: { user: User | null; options: Options }) {
+  const [accounts, setAccounts] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const user = adding ? null : signedIn;
   const workspace = options.slug === "studio" ? "Studio" : options.slug;
   const [phone, setPhone] = useState(false);
   const [removePhone, setRemovePhone] = useState(false);
@@ -101,6 +105,9 @@ export default function Account({ user, options }: { user: User | null; options:
     setBusy(false);
   }
 
+  if (accounts) return <Accounts onBack={() => setAccounts(false)}
+    onAdd={() => { setAccounts(false); setAdding(true); }} />;
+
   if (factor) return <TwoFactor initial={factor} enabled={!!user?.twoFactorEnabled}
     hasPassword={options.allowPassword && user?.hasPassword} emailVerified={!!user?.emailVerified} cancel={() => setFactor(null)} />;
 
@@ -144,6 +151,7 @@ export default function Account({ user, options }: { user: User | null; options:
         <button type="button" onClick={() => setAction("password")}>Change password</button>
       </>}
       <button type="button" onClick={() => setFactor("settings")}>Two-step verification</button>
+      <button type="button" onClick={() => setAccounts(true)}>Switch accounts</button>
       <button type="button" onClick={() => setShowDevices(true)}>Manage devices</button>
     </div>
     {user.emailVerified && <SocialButtons onLink={() => setLinking(true)} />}
@@ -153,6 +161,7 @@ export default function Account({ user, options }: { user: User | null; options:
   </form>;
 
   return <form onSubmit={submit}>
+    {adding && <button type="button" onClick={() => location.reload()}>Back to account</button>}
     <h1>{register ? "Create an account" : "Welcome back"}</h1>
     <p>{register ? "Join the" : "Sign in to your"} {workspace} workspace.</p>
     {options.allowPassword && <>
@@ -185,6 +194,7 @@ export default function Account({ user, options }: { user: User | null; options:
     {options.allowPassword && options.allowRegistration && <footer>{register ? "Already have an account?" : "New to Studio?"} <button type="button" disabled={busy}
       onClick={() => { setAvailability(""); setRegister(!register); setError(""); setVisible(false); }}>
       {register ? "Sign in" : "Create account"}</button></footer>}
+    {!adding && <footer><button type="button" onClick={() => setAccounts(true)}>Switch accounts</button></footer>}
     {!register && options.allowInvitations && <footer>
       <button type="button" onClick={() => setInvited(true)}>Accept invitation</button>
     </footer>}
