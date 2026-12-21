@@ -15,6 +15,8 @@ export async function backend(path: string, cookie: string, body?: string, userA
   if (!slug || (slug === "admin") !== path.startsWith("/api/platform/"))
     return new Response(null, { status: 404 });
   const host = slug + ".example.test";
+  // The route checks the browser origin before forwarding these writes.
+  const guestWrite = body !== undefined && (path.startsWith("/api/auth/guest/") || path === "/api/feedback");
   return new Promise((resolve, reject) => {
     const req = request({
       hostname: "127.0.0.1",
@@ -23,7 +25,10 @@ export async function backend(path: string, cookie: string, body?: string, userA
       port: 7249,
       path,
       method: body === undefined ? "GET" : "POST",
-      headers: { host, cookie, "user-agent": userAgent, "content-type": "application/json" },
+      headers: {
+        host, cookie, "user-agent": userAgent, "content-type": "application/json",
+        ...(guestWrite ? { origin: "https://" + host, "x-guest-access": "1" } : {}),
+      },
       timeout: 8000,
     }, (res) => {
       const headers = new Headers({ "cache-control": "no-store" });
@@ -33,7 +38,7 @@ export async function backend(path: string, cookie: string, body?: string, userA
       const chunks: Buffer[] = [];
       res.on("data", chunk => chunks.push(chunk));
       res.on("error", reject);
-      res.on("end", () => resolve(new Response(Buffer.concat(chunks), { status: res.statusCode, headers })));
+      res.on("end", () => resolve(new Response(res.statusCode === 204 ? null : Buffer.concat(chunks), { status: res.statusCode, headers })));
     });
     req.on("timeout", () => req.destroy(new Error("API timeout")));
     req.on("error", reject);

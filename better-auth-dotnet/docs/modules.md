@@ -1,9 +1,10 @@
 # Preview 13 module guide
 
-The portable modules depend on Auth.Core and Auth.Abstractions. The application selects packages and supplies policy. Auth.AspNetCore maps only registered services under /api/auth. Auth.SqlServer owns locking, keys, foreign keys and row versions. Apply AuthenticationModules, KeyRefill, EnterpriseLifecycle, DirectoryLifecycle, DirectoryAttributes, ManagedScimConnections, VerifiedPhoneNumbers and SamlSessionIndex in order. Before downgrade, resolve organization-owned keys explicitly because the earlier schema requires a user owner. Test the upgrade on a copy before deployment.
+The portable modules depend on Auth.Core and Auth.Abstractions. The application selects packages and supplies policy. Auth.AspNetCore maps only registered services under /api/auth. Auth.SqlServer owns locking, keys, foreign keys and row versions. Apply AuthenticationModules, KeyRefill, EnterpriseLifecycle, DirectoryLifecycle, DirectoryAttributes, ManagedScimConnections, VerifiedPhoneNumbers and GuestAccess in order. Before downgrade, resolve organization-owned keys explicitly because the earlier schema requires a user owner. Test the upgrade on a copy before deployment.
 
 | Table | Scope and invariants |
 |---|---|
+| GuestSessions | Tenant-bound token hash and absolute expiry. Reusable until expiry or revocation |
 | EmailProofs | One protected proof per tenant, address and purpose. A SQL update lock serializes replacement, attempt accounting and consumption |
 | ApiKeys | One digest per tenant and key. A check constraint requires one owner, either a local user or an organization ID from the application. Quota, refill and rate checks share one transaction |
 | SsoProviders | Tenant and provider ID, protected client configuration, DNS challenge, deadline and activation state |
@@ -405,3 +406,81 @@ new ScimDirectory(id, domain, tokenHash,
 - POST with the same case-sensitive external ID in the same directory restores an inactive or deleted source with its original user ID. An active duplicate returns 409. Email alone cannot restore access. Without an external ID use PATCH to reactivate before deletion. Deleted sources without a stable ID require manual recovery.
 
 See the [parity tracker](../../docs/operation-parity.md#preview-13-modules) before deployment. Run `sh tests/keycloak.sh` for live OIDC and SAML sign-in against a disposable Keycloak realm, or `sh tests/keycloak.sh --release` for the complete release suite with that realm. Run from better-auth-dotnet with Docker, OpenSSL, Python 3, curl and a restored solution. The script creates temporary credentials, pins a localhost TLS certificate inside the test client, binds only to loopback and stops the container on exit. The provider fixture enables signed assertions and authentication statements. The test submits Keycloak login forms and checks the application HTTP callbacks, session cookies and replay rejection. It covers public JIT and a separate admin-only tenant with JIT, password login and SCIM assignment disabled. For each protocol it checks denial before provisioning, admin creation without a password, initial binding and repeat sign-in to the same account. Direct dotnet test runs skip this fixture unless AUTH_TEST_ISSUER is set by the script. Logout, encryption, unsolicited login, TXT verification and SCIM use controlled test fixtures. Validate each production provider and run an independent security review before deployment.
+
+## Guest Access
+
+Use this optional ASP.NET Core plugin for public forms with dynamic dropdowns. Every guest of an active tenant may call **every** guest-enabled endpoint in that tenant. Review each lookup for public fields and eligible rows. Validate submitted values again against the current tenant. A dropdown selection is untrusted input.
+
+Reference `Auth.GuestAccess` alongside `Auth.AspNetCore` at the same version and apply the `GuestAccess` migration after `VerifiedPhoneNumbers`. Keep the normal `Auth` session scheme as the default. Add the following to a host that already calls `AddAuth`, `AddAuthentication("Auth").AddAuthSession()`, `UseAuthentication` and `UseAuthorization`.
+
+```csharp
+using Auth.GuestAccess;
+
+// Before builder.Build()
+builder.Services.AddAuthGuestAccess();
+
+// After app.MapAuth()
+app.MapGuestAccess();
+app.MapGet("/ratings", () => Results.Ok(new[] { 1, 2, 3, 4, 5 })).AllowGuest();
+app.MapPost("/feedback", SaveFeedback).AllowGuest();
+```
+
+For MVC use action attributes on an authorized controller. Keep the rest of the controller private.
+
+```csharp
+[Authorize]
+[ApiController]
+[Route("feedback")]
+public sealed class FeedbackController : ControllerBase
+{
+    [AllowGuest, HttpGet("ratings")]
+    public IActionResult Ratings() => Ok(new[] { 1, 2, 3, 4, 5 });
+
+    [AllowGuest, HttpPost]
+    public async Task<IActionResult> Save([FromBody] int rating, [FromServices] AuthDb db,
+        CancellationToken cancellation)
+    {
+        if (rating is < 1 or > 5) return BadRequest();
+        var tenant = Guid.Parse(User.FindFirst("tenant_id")!.Value);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"INSERT dbo.Feedback (TenantId, Rating) VALUES ({tenant}, {rating})", cancellation);
+        return NoContent();
+    }
+}
+```
+
+The example uses the application's own feedback table, `Auth.SqlServer` and `Microsoft.EntityFrameworkCore`. Register and map controllers normally. Use `[AllowGuest]` for both reads and writes. Keep `[AllowAnonymous]` off these actions because it bypasses authorization. Named, role and scheme-specific authorization attributes deny guest access. Valid user sessions take priority on guest-enabled endpoints. Invalid user credentials must be cleared before using a guest session.
+
+### Browser requests
+
+Start once on the tenant's HTTPS origin. The server returns 204 and a host-only Secure, HttpOnly, SameSite=Strict cookie. Send the custom header on start, end and guest writes. Browsers supply Origin for these writes. A reverse proxy must validate the external origin before translating it to the trusted backend origin.
+
+```js
+const headers = { "X-Guest-Access": "1" };
+const started = await fetch("/api/auth/guest/start", { method: "POST", headers });
+if (!started.ok) throw new Error("Guest access unavailable");
+const ratings = await fetch("/feedback/ratings");
+if (!ratings.ok) throw new Error("Unable to load ratings");
+const choices = await ratings.json();
+
+// Run when the visitor clicks Save.
+async function submit(rating) {
+  return fetch("/feedback", {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(rating)
+  });
+}
+```
+
+Starting again revokes the presented guest cookie, including for other tabs sharing it. To abandon the form, POST to `/api/auth/guest/end` with the same header. Session tokens never enter JavaScript. The guest principal has authentication type `Auth.Guest` and a tenant claim only. It has no user ID, roles or regular session.
+
+### Repeated submissions
+
+The same session can read and submit repeatedly until it expires, is replaced or is revoked. Guest Access checks the credential and rate limits on each request. The application controls transactions, validation and duplicate prevention. If a form must accept only one submission per applicant, enforce that business rule in the application.
+
+### Limits
+
+The default absolute `Lifetime` is 30 minutes, configurable from one second to one day. Each tenant and remote address gets five starts and five ends per ten minutes (`StartLimit`), 60 lookups per minute (`ReadLimit`) and ten write attempts per minute (`SubmitLimit`). Configure these through `AddAuthGuestAccess(options => ...)`. Throttling returns 429 and Retry-After. Configure trusted forwarded headers behind a proxy or visitors may share its limits. The server stores token fingerprints and removes up to 64 expired rows for that tenant on issuance.
+
+Anyone can request a new session. Use business uniqueness constraints, verification or bot protection where repeated submissions from fresh sessions would cause harm.

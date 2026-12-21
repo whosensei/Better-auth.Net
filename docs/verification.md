@@ -4,6 +4,27 @@
 
 The tracker covers 536 files ending in .test.ts or .spec.ts and 12 additional shared suites and helpers. Initial dispositions come from paths. The rows measure inventory, not completed case review. For each source, enumerate individual behaviors including parameterized cases, record target test names and intentional deviations, then attach a passing CI result or an exclusion reason. Review shared suites once and track applicable SQL Server variants. A passing upstream test alone cannot demonstrate tenant isolation.
 
+## Enterprise parity follow-up — 2026-12-20 UTC
+
+`sh tests/keycloak.sh --release` passed 295 tests with zero skips (89 unit, 185 integration, 15 architecture and 6 plugin). This included the disposable Keycloak OIDC and SAML flows and SQL Server migrations. All 14 production assemblies exceeded the 90% line coverage gate. Auth.Enterprise reached 97.32%, Auth.Scim 98.66% and Auth.SqlServer 97.71%. Package checks and the isolated consumer passed. EF reported no pending model changes.
+
+The extended [logout test](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/SamlLifecycleTests.cs) subsequently passed separately with additional assertions for unindexed logout and cancellation of pending MFA. The [SCIM provider cases](enterprise-parity.md#enterprise-follow-up) use local fixtures. This run did not repeat the upstream suites, paired HTTP comparison or live SaaS provisioning.
+
+## Reusable Guest Access
+
+After removal of single-use submissions, seven guest integration tests passed, including repeated writes with one credential, revocation, origin enforcement and throttling. All 89 unit, 15 architecture and six plugin tests passed. The Next.js build, four desktop and mobile guest and account checks, Mintlify validation and link checks passed. Earlier transaction and single-use results below are historical.
+
+## Guest Access with application-owned transactions — 2026-12-20 UTC
+
+After removing the guest save transaction, all eight guest SQL integration tests passed, including application-controlled rollback, concurrent claims and independent handler transactions. The targeted run covered 96.87% of Auth.GuestAccess lines. All 89 unit, 15 architecture and six plugin tests passed. The Next.js build, four guest and account Playwright checks, Mintlify validation and link checks passed. The full release run below predates this change.
+
+## Guest Access initial release checks — 2026-12-20 UTC
+
+- The release run passed 89 unit, 15 architecture, 6 portable plugin and 181 SQL integration tests. The two live Keycloak cases skipped there both passed separately with `sh tests/keycloak.sh`. All production assemblies exceeded 90% line coverage. Auth.GuestAccess reached 98.64%.
+- [Guest tests](../better-auth-dotnet/tests/Auth.IntegrationTests/GuestAccessTests.cs) covered MVC and Minimal APIs, tenant isolation, user credential precedence, origin and header checks, expiry, rotation, revocation, throttling and rollback. Six concurrent requests committed one application row. The existing upgrade test and fresh fixture migrations passed. EF reported no pending model changes.
+- Package creation and identity checks passed. The final console consumer initially lacked routing services. After adding `AddRouting()` to the console host, `dotnet run --project samples/Auth.Consumer -c Release --no-restore` passed against the isolated packages.
+- Mintlify validation and broken-link checks passed with Node 22. The Next.js build and four Chrome Playwright runs passed across desktop and mobile for `guest.spec.ts` and `auth.spec.ts` against a disposable SQL database.
+
 ## Phone authentication
 
 On 20 December 2026, `sh tests/keycloak.sh --release` passed all 285 tests with zero skips (89 unit, 176 integration, 6 plugin and 14 architecture). This included live Keycloak, fresh disposable SQL Server databases, a legacy user upgrade and [23 phone cases](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/PhoneNumberTests.cs). The phone suite uses its own fixture and restores time after expiry checks. All 13 production assemblies cleared the coverage gate. Auth.Passwordless reached 96.13%, Auth.AspNetCore 95.84% and Auth.SqlServer 97.41%. Package checks and the isolated consumer passed.
@@ -11,6 +32,56 @@ On 20 December 2026, `sh tests/keycloak.sh --release` passed all 285 tests with 
 EF 10 reported no pending model changes. The upgrade script from ManagedScimConnections adds the nullable field and filtered tenant index. The demo API and production Next.js build passed. Desktop and mobile Chrome passed all 10 cases from auth, credentials, passwordless and phone specs against a disposable server. The local inbox and a test provider supplied codes. No carrier delivery was tested. Mintlify validation and broken-link checks passed on Node 22.
 
 The unmodified upstream phone suite passed all 105 Vitest cases using a temporary config resolving workspace packages to their dev-source exports. See the [case review](phone-parity.md) for scope and differences.
+
+## Phase 7 SCIM group permissions
+
+On 20 December 2026, `sh tests/keycloak.sh --release` passed 262 tests with zero skips (89 unit, 153 integration, 6 plugin and 14 architecture). All 13 production assemblies cleared the coverage gate. Auth.Permissions reached 97.01%, Auth.Scim 98.60% and Auth.SqlServer 97.24%. Package checks and the isolated consumer passed. The demo API compiled with its existing custom provider. Mintlify validation and broken-link checks passed under Node 22.
+
+[Group permission tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/ScimPermissionTests.cs) exercised a protected HTTP endpoint and application-owned SQL grants on disposable SQL Server. They covered duplicate and overlapping sources, concurrent changes, rejection and exception rollback, tenant and external owner checks, retained manual grants, disabled connections and a 251-member group across replay pages. Live Keycloak covered SSO. No live vendor SCIM or demo browser tests ran. [Phase 7](../better-auth-dotnet/docs/modules.md#scim-group-permissions) uses the existing Phase 6 schema.
+
+## Phase 6 managed SCIM connections
+
+On 19 December 2026, `sh tests/keycloak.sh --release` passed 260 tests with zero skips (89 unit, 151 integration, 6 plugin and 14 architecture). All 13 production assemblies cleared the coverage gate. Auth.Scim reached 98.72% and Auth.SqlServer reached 97.23%. Package checks and the isolated consumer passed. The demo API compiled. Mintlify validation and broken-link checks passed under Node 22.
+
+[Managed connection tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/ScimConnectionTests.cs) used disposable SQL Server and exercised HTTP and native access, cross-tenant isolation, redacted metadata, simultaneous creation and rotation, expiry, write-time revocation and retry after a rejected reconciliation hook. OAuth used a controlled host verifier. Live Keycloak covered SSO. No live vendor SCIM or demo browser tests ran.
+
+EF 10.0.16 reported no pending model changes. The reviewed SQL upgrade from DirectoryAttributes adds three tables with tenant-qualified keys and indexes. The suite exercised fresh databases and [upgrade of an existing directory](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/DirectoryLifecycleTests.cs). Apply [ManagedScimConnections](../better-auth-dotnet/docs/modules.md#managed-scim-connections) before deploying the updated session queries.
+
+## Enterprise onboarding
+
+On 19 December 2026, `sh tests/keycloak.sh --release` passed 255 tests with no skips (89 unit, 146 integration, 6 plugin and 14 architecture). All 13 assemblies cleared the line coverage threshold. Auth.Enterprise reached 97.16%. Package checks and the isolated consumer passed. Mintlify validation and broken-link checks passed under Node 22.
+
+[Onboarding tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/EnterpriseOnboardingTests.cs) used disposable SQL Server, controlled OIDC responses and locally generated SAML certificates. They cover approved discovery, provider limits and updates, PKCE restart, shared callbacks, private_key_jwt, exact domain selection, expiry, transactional rollback on repeat login, XML import, signing and rollover. The live Keycloak tests cover existing OIDC and SAML flows.
+
+## Phase 5 SCIM validation
+
+On 19 December 2026 the completed `sh tests/keycloak.sh --release` rerun passed 251 tests with zero skips (89 unit, 142 integration, 6 plugin and 14 architecture). All 13 production assemblies exceeded the 90% coverage gate. Auth.Scim reached 99.03%. The live Keycloak SSO fixture, package checks and isolated consumer passed.
+
+[SCIM validation tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/ScimValidationTests.cs) used HTTP and native calls against disposable SQL Server. Rejected PATCH operations preserved versions, user activity and group membership. The original and expanded [paired HTTP probes](enterprise-parity.md#phase-5-validation-recheck) used local Better Auth 1.7.30 and SQL-backed .NET hosts. They matched on 30 of 35 and 52 of 59 HTTP statuses respectively. The temporary probe was excluded from normal test discovery. The demo API build, Mintlify validation, link checks and JSON example parsing passed. No live vendor SCIM or demo browser tests ran.
+
+## Enterprise parity recheck
+
+On 19 December 2026 the post-Phase 4 rerun of `sh tests/keycloak.sh --release` passed 250 tests with no skips, including 141 integration tests, live Keycloak, coverage gates, packaging and the isolated consumer. Local Better Auth 1.7.30 Vitest runs passed 22 SSO files (779 tests), 36 SCIM files (415 tests) and 14 organization files (373 passed, one TODO). Runs used dev-source resolution and disposable loopback PostgreSQL and MongoDB. Initial launcher and dependency resolution errors were resolved using the installed Vitest binary with source and native Node resolution.
+
+[Paired SCIM results](enterprise-parity.md#matched-scim-http-results) came from temporary HTTP probes outside those counts. The expanded run included all 25 initial requests plus ten more. The regular integration project was rebuilt and checked for exclusion of the temporary probe. No upstream source or production configuration changed.
+
+## Configurable enterprise profile verification
+
+On 19 December 2026, `sh tests/keycloak.sh --release` passed 250 tests with zero skips (89 unit, 141 integration, 6 portable plugin and 14 architecture). All 13 production assemblies exceeded 90% line coverage. Auth.Enterprise reached 97.19%. Packaging and the isolated consumer passed.
+
+[Live Keycloak](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/KeycloakInterop.cs) exercised the original JIT settings and admin-only first-login binding with OIDC Basic authentication, configured scopes, UserInfo, selected attributes and persistent SAML NameID. [Controlled providers](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/EnterpriseMappingTests.cs) exercised distinct SCIM identifiers, subject replacement denial, deleted assignments, mismatched UserInfo and signed attribute mappings against SQL Server. The demo API build and Mintlify validation and link checks passed. The run excluded demo browser tests and live third-party vendor tenants.
+
+## Directory attributes verification
+
+On 19 December 2026, `sh tests/keycloak.sh --release` passed 249 tests with zero skips (89 unit, 140 integration, 6 portable plugin and 14 architecture). Live Keycloak covered OIDC and SAML. All 13 production assemblies exceeded 90% line coverage, including Auth.Scim at 98.67% and Auth.SqlServer at 97.03%. Packaging, plugin checks and the isolated consumer passed.
+
+[SCIM HTTP tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/ScimAttributeTests.cs) used disposable SQL Server to check schema discovery, creation, filtered updates and removals, work-email searches, field selection, tenant isolation, invalid batch rollback and PUT. The 17 focused module tests passed again with added [native reconciliation checks](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/DirectoryLifecycleTests.cs) covering profile isolation between sources and host veto. EF reported no pending changes after DirectoryAttributes. The demo API build, Mintlify validation and link checks passed. No live vendor SCIM or demo browser run was performed.
+
+## Directory lifecycle verification
+
+On 19 December 2026, `sh tests/keycloak.sh --release` passed 248 tests with zero skips (89 unit, 6 portable plugin, 14 architecture and 139 integration). All 13 assemblies exceeded 90% line coverage. Auth.SqlServer reached 96.79% and Auth.Scim reached 98.87%. Packaging and the isolated consumer passed.
+
+Live Keycloak covered OIDC and SAML. [Directory lifecycle](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/DirectoryLifecycleTests.cs) and [SCIM HTTP](../better-auth-dotnet/tests/Auth.IntegrationTests/Modules/ScimTests.cs) exercised controlled providers and disposable SQL Server databases, including an upgrade from EnterpriseLifecycle, multiple sources, rollback, retention and concurrent reprovisioning. EF reported no pending model changes. Mintlify validation, link checks and the demo API build passed. This run excluded live vendor SCIM and demo browser tests.
 
 ## Preview 13 verification
 

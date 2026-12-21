@@ -191,3 +191,7 @@ Use HTTPS on the tenant hostname except for the platform group, which uses the r
 | POST | `/api/platform/tenants/{slug}/invitations` | — |
 | POST | `/api/platform/tenants/{slug}/invitations/{id:guid}/resend` | — |
 | POST | `/api/platform/tenants/{slug}/invitations/{id:guid}/revoke` | — |
+
+## Guest Access
+
+Register `AddAuthGuestAccess()` and call `app.MapGuestAccess()` to enable POST `/api/auth/guest/start` and POST `/api/auth/guest/end`. Both require HTTPS, a matching Origin and `X-Guest-Access: 1`. Success returns 204. See [Guest Access](/modules#guest-access) for endpoint registration and browser requests.

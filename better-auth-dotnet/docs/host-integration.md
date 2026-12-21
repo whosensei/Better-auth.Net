@@ -1,5 +1,6 @@
 # Embed Auth in another ASP.NET Core host
 
+Use [Guest Access](modules.md#guest-access) to opt selected lookups and form submissions into temporary visitor access.
 
 For [phone authentication](modules.md#phone-authentication), register `AddPhoneNumber` from Auth.Passwordless with an SMS sender. Use `IPhoneNumberService` for OTP verification, phone and password sign-in, recovery and number changes.
 
@@ -85,7 +86,7 @@ export ConnectionStrings__Auth="${AUTH_SQL_CONNECTION:?Set a development SQL con
 dotnet ef database update --project src/Auth.SqlServer --startup-project samples/Auth.Server
 ```
 
-AuthDb uses `auth.__EFMigrationsHistory`. Preview 13 includes migrations through SAML session indexing. Back up before upgrading. DirectoryAttributes adds nullable JSON storage on each SCIM User row. Existing rows continue to expose the canonical mailbox until contact data is supplied. Downgrading drops the additional attributes. The earlier DirectoryLifecycle migration copies existing SCIM profiles and attributes provider sessions to the previously exclusive directory. Admin-created accounts keep host profile ownership. Resolve multiple sources and retained deletions before any downgrade to the single-directory schema. Review migration SQL before deploying to an existing database. Your business schema and migrations remain host-owned.
+AuthDb uses `auth.__EFMigrationsHistory`. Preview 13 includes migrations through GuestAccess. Back up before upgrading. DirectoryAttributes adds nullable JSON storage on each SCIM User row. Existing rows continue to expose the canonical mailbox until contact data is supplied. Downgrading drops the additional attributes. The earlier DirectoryLifecycle migration copies existing SCIM profiles and attributes provider sessions to the previously exclusive directory. Admin-created accounts keep host profile ownership. Resolve multiple sources and retained deletions before any downgrade to the single-directory schema. Review migration SQL before deploying to an existing database. Your business schema and migrations remain host-owned.
 
 ## 4. Provision one tenant
 

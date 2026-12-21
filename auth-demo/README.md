@@ -91,3 +91,7 @@ At [the platform dashboard](http://admin.localhost:3210), open a workspace and c
 ## Phone authentication
 
 Choose **Continue with phone** to register or sign in with a code, or use a password and phone recovery. **Change phone number** links a number to the signed-in account and signs out existing sessions. The demo writes PhoneOtp and PhoneReset messages to the private local test inbox. No SMS is sent. Run `pnpm test tests/phone.spec.ts` from web to exercise registration, recovery and sign-in. The default local SQL port is 15439. Set `DemoSqlPort` to test with a disposable server on a different loopback port.
+
+## Guest feedback
+
+The demo API registers Guest Access and creates its own feedback table. The Next.js proxy checks the browser origin and forwards start, end and feedback requests. With both servers running, run `pnpm test tests/guest.spec.ts` from web. The browser test loads the public rating choices twice, checks that workspace reports stay private, corrects an invalid rating, submits twice and verifies denial after ending the guest session. See [Feedback.cs](api/Feedback.cs) for validation and an application-owned SQL write.

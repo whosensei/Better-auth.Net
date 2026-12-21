@@ -1,6 +1,7 @@
 import { backend, localTenant } from "../../../lib/backend";
 
 const routes = new Set([
+  "guest/start", "guest/end",
   "update-user", "delete-user", "delete-user/confirm", "social/account-info",
   "invitations/accept", "social/start", "social/unlink", "social/complete", "social/confirm-email",
   "two-factor/challenge", "two-factor/get-totp-uri", "two-factor/generate-backup-codes",
@@ -20,7 +21,7 @@ const platformRead = /^\/api\/platform\/tenants(?:\/[a-z0-9-]+(?:\/(?:users(?:\/
 
 export async function POST(request: Request) {
   const path = new URL(request.url).pathname;
-  if (!routes.has(path) && !platformWrite.test(path)) return new Response(null, { status: 404 });
+  if (path !== "/api/feedback" && !routes.has(path) && !platformWrite.test(path)) return new Response(null, { status: 404 });
   const host = request.headers.get("host");
   if (!localTenant(host) ||
       request.headers.get("origin") !== "http://" + host) {
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   const path = new URL(request.url).pathname;
-  if (!platformRead.test(path) && !["/api/auth/api-key/list", "/api/auth/options", "/api/auth/two-factor/methods", "/api/auth/social/providers", "/api/auth/social/accounts", "/api/auth/list-sessions", "/api/workspace/reports", "/api/workspace/billing"].includes(path))
+  if (!platformRead.test(path) && !["/api/feedback/ratings", "/api/auth/api-key/list", "/api/auth/options", "/api/auth/two-factor/methods", "/api/auth/social/providers", "/api/auth/social/accounts", "/api/auth/list-sessions", "/api/workspace/reports", "/api/workspace/billing"].includes(path))
     return new Response(null, { status: 404 });
   const query = new URL(request.url).searchParams;
   if (platformRead.test(path) && path.endsWith("/users")) {

@@ -27,6 +27,7 @@ public sealed partial class AuthDb(DbContextOptions<AuthDb> options) : DbContext
             """).Include(state => state.User).SingleOrDefaultAsync(cancellation);
 
     internal DbSet<TwoFactorState> TwoFactorStates => Set<TwoFactorState>();
+    internal DbSet<GuestSession> GuestSessions => Set<GuestSession>();
     internal DbSet<Session> Sessions => Set<Session>();
     internal Tenant? Current { get; private set; }
     private Guid? TenantId => Current?.Id;
@@ -87,6 +88,7 @@ public sealed partial class AuthDb(DbContextOptions<AuthDb> options) : DbContext
         model.Entity<User>().HasQueryFilter(user => user.TenantId == TenantId);
         model.Entity<CredentialToken>().HasQueryFilter(token => token.TenantId == TenantId);
         model.Entity<TwoFactorState>().HasQueryFilter(state => state.TenantId == TenantId);
+        model.Entity<GuestSession>().HasQueryFilter(session => session.TenantId == TenantId);
         model.Entity<Session>().HasQueryFilter(session => session.TenantId == TenantId);
     }
 }

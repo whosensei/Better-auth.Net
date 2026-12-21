@@ -454,6 +454,26 @@ namespace Auth.SqlServer.Migrations
                     b.ToTable("FederationRequests", "auth");
                 });
 
+            modelBuilder.Entity("Auth.SqlServer.GuestSession", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TokenHash")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("TenantId", "TokenHash");
+
+                    b.HasIndex("TenantId", "ExpiresAt");
+
+                    b.ToTable("GuestSessions", "auth");
+                });
+
             modelBuilder.Entity("Auth.SqlServer.Invitation", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -1317,6 +1337,15 @@ namespace Auth.SqlServer.Migrations
                 });
 
             modelBuilder.Entity("Auth.SqlServer.FederationRequest", b =>
+                {
+                    b.HasOne("Auth.SqlServer.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Auth.SqlServer.GuestSession", b =>
                 {
                     b.HasOne("Auth.SqlServer.Tenant", null)
                         .WithMany()

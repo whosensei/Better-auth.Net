@@ -1,3 +1,4 @@
+using Auth.GuestAccess;
 using System.Net;
 using Auth.Abstractions;
 using Auth.AspNetCore;
@@ -14,6 +15,10 @@ var services = new ServiceCollection();
 services.AddLogging();
 services.AddAuth("Server=localhost;Database=Unused", "example.test");
 services.AddAuthSecurity();
+// A console host has no WebApplicationBuilder to register endpoint routing.
+services.AddRouting();
+services.AddAuthentication("Auth").AddAuthSession();
+services.AddAuthGuestAccess();
 services.AddTwoFactor();
 services.AddPasswordless(options => options.ForTenant = (_, _) => null);
 services.AddApiKeys(options => options.ForTenant = (_, _) => null);

@@ -34,6 +34,7 @@ public static partial class Endpoints
         services.AddScoped<CredentialService>();
         services.AddScoped<AuthProtection>();
         services.AddScoped<Auth.Core.Security.ISecurityStore>(sp => sp.GetRequiredService<AuthDb>());
+        services.AddScoped<IGuestSessionStore, GuestSessionStore>();
         services.AddSingleton(new Domain(domain));
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IPasswordHasher<PlatformAdmin>, PasswordHasher<PlatformAdmin>>();

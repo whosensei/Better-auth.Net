@@ -53,6 +53,7 @@ public sealed class AuthFixture : IAsyncLifetime
             {
                 services.AddSingleton<TimeProvider>(clock);
                 services.AddSingleton(Inbox);
+                services.AddControllers().AddApplicationPart(typeof(GuestTestController).Assembly);
                 services.Configure<SecurityOptions>(options =>
                 {
                     options.Platform = new SecurityPolicy { PasswordLifetime = TimeSpan.FromDays(365) };

@@ -8,6 +8,7 @@
     <PackageReference Include="Auth.AspNetCore" Version="0.1.0-preview.13" />
     <PackageReference Include="Auth.Social" Version="0.1.0-preview.13" />
     <PackageReference Include="Auth.Security" Version="0.1.0-preview.13" />
+    <PackageReference Include="Auth.GuestAccess" Version="0.1.0-preview.13" />
     <PackageReference Include="Auth.TwoFactor" Version="0.1.0-preview.13" />
     <PackageReference Include="Auth.Passwordless" Version="0.1.0-preview.13" />
     <PackageReference Include="Auth.ApiKeys" Version="0.1.0-preview.13" />

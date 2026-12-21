@@ -1,3 +1,4 @@
+using Auth.GuestAccess;
 using Auth.Permissions;
 using Auth.Security;
 using Auth.Permissions.Groups;
@@ -10,6 +11,8 @@ builder.Services.AddAuth(
 builder.Services.AddAuthSecurity(options =>
     options.UseConfiguration(builder.Configuration.GetSection("Security")));
 builder.Services.AddAuthentication("Auth").AddAuthSession();
+builder.Services.AddAuthGuestAccess();
+builder.Services.AddControllers();
 builder.Services.AddPermissions();
 builder.Services.Configure<GroupPermissionOptions>(builder.Configuration.GetSection("Permissions"));
 var app = builder.Build();
@@ -27,6 +30,10 @@ if (args is ["bootstrap-admin" or "reset-admin-password"])
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapAuth();
+app.MapGuestAccess();
+app.MapControllers();
+app.MapGet("/public/countries", () => Results.Ok(new[] { "Canada", "India" })).AllowGuest();
+app.MapPost("/public/applications", () => Results.NoContent()).AllowGuest();
 app.MapAuthPlatform();
 app.MapGet("/account", (System.Security.Claims.ClaimsPrincipal user) =>
     Results.Ok(new { user.Identity!.Name })).RequireAuthorization();

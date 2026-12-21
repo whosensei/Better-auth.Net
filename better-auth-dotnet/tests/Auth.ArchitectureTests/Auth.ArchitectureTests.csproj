@@ -13,6 +13,7 @@
     <PackageReference Include="Shouldly" />
     <Using Include="Xunit" />
     <ProjectReference Include="../../src/Auth.Permissions/Auth.Permissions.csproj" />
+    <ProjectReference Include="../../src/Auth.GuestAccess/Auth.GuestAccess.csproj" />
     <ProjectReference Include="../../src/Auth.Jwt/Auth.Jwt.csproj" />
     <ProjectReference Include="../../src/Auth.TwoFactor/Auth.TwoFactor.csproj" />
     <ProjectReference Include="../../src/Auth.Social/Auth.Social.csproj" />

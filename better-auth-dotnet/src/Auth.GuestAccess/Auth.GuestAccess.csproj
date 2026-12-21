@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../Auth.Core/Auth.Core.csproj" />
+    <ProjectReference Include="../Auth.Abstractions/Auth.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

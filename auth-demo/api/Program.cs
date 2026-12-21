@@ -1,3 +1,4 @@
+using Auth.GuestAccess;
 using Auth.Abstractions;
 using Auth.ApiKeys;
 using Auth.Passwordless;
@@ -50,6 +51,7 @@ builder.WebHost.ConfigureKestrel(server =>
 builder.Services.AddAuthSecurity(options =>
     options.UseConfiguration(builder.Configuration.GetSection("Security")));
 builder.Services.AddAuthentication("Auth").AddAuthSession();
+builder.Services.AddAuthGuestAccess();
 builder.Services.AddPermissions<StudioPermissionProvider>();
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
@@ -77,6 +79,10 @@ using (var scope = app.Services.CreateScope())
 #endif
     // This fixture belongs only to the isolated demo database.
     await db.Database.ExecuteSqlRawAsync("""
+        IF OBJECT_ID(N'dbo.Feedback') IS NULL
+            CREATE TABLE dbo.Feedback (Id bigint IDENTITY PRIMARY KEY, TenantId uniqueidentifier NOT NULL, Rating int NOT NULL);
+        """);
+    await db.Database.ExecuteSqlRawAsync("""
         IF NOT EXISTS (SELECT 1 FROM auth.Tenants WHERE Slug = 'studio')
             INSERT INTO auth.Tenants (Id, Slug, Active, AllowRegistration, AllowPassword)
             VALUES (NEWID(), 'studio', 1, 1, 1);
@@ -86,6 +92,8 @@ using (var scope = app.Services.CreateScope())
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapAuth();
+app.MapGuestAccess();
+app.MapFeedback();
 app.MapAuthPlatform();
 app.MapWorkspace();
 app.MapGet("/api/me", async (ClaimsPrincipal principal, ISessionService sessions, CancellationToken cancellation) =>

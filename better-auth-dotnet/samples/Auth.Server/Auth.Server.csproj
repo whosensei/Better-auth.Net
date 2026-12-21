@@ -4,5 +4,6 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
     <ProjectReference Include="../../src/Auth.Permissions/Auth.Permissions.csproj" />
     <ProjectReference Include="../../src/Auth.Security/Auth.Security.csproj" />
+    <ProjectReference Include="../../src/Auth.GuestAccess/Auth.GuestAccess.csproj" />
   </ItemGroup>
 </Project>

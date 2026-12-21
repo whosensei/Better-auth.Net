@@ -13,6 +13,7 @@
   <Project Path="src/Auth.TwoFactor/Auth.TwoFactor.csproj" />
   <Project Path="src/Auth.Social/Auth.Social.csproj" />
   <Project Path="src/Auth.Security/Auth.Security.csproj" />
+  <Project Path="src/Auth.GuestAccess/Auth.GuestAccess.csproj" />
   <Project Path="src/Auth.Passwordless/Auth.Passwordless.csproj" />
   <Project Path="src/Auth.ApiKeys/Auth.ApiKeys.csproj" />
   <Project Path="src/Auth.Enterprise/Auth.Enterprise.csproj" />

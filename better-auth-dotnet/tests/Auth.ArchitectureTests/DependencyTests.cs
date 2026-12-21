@@ -43,6 +43,10 @@ public class DependencyTests
     public void PermissionPluginAndHostDoNotReferenceEachOther() => AssertIndependent(typeof(PermissionEvaluator));
 
     [Fact]
+    public void GuestAccessIsOptionalAndIndependentOfStorage() =>
+        AssertIndependent(typeof(Auth.GuestAccess.GuestAccessExtensions));
+
+    [Fact]
     public void JwtPluginAndHostDoNotReferenceEachOther() => AssertIndependent(typeof(JwtExtensions));
 
     [Fact]
