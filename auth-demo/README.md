@@ -107,3 +107,9 @@ The browser requests a fresh proof on email or username login, registration and 
 The demo enables AddUsername for tenant accounts. Startup applies Usernames and TransientSessionCookies to the local demo database. Register with an optional username or use Edit profile to assign one. The registration form checks availability on blur. Sign in with email or username in the same field. Users can edit the display username independently. Platform login remains email-only. When reCAPTCHA v3 is enabled the username action is sign_in_username.
 
 Run `pnpm test username.spec.ts` in web against the running servers to check registration, rename, rejection of the old identifier and case-insensitive sign-in.
+
+## Optional session bearer tests
+
+Set `Bearer__SigningKey` in the API process environment to a Base64-encoded random key of at least 32 bytes before running `sh api.sh`. The demo enables signed-only session credentials when this variable is present. Leave it unset for ordinary cookie-only sessions. Enabling or disabling signed cookies can require signing in again.
+
+Run `BEARER_TESTS=1 pnpm test bearer.spec.ts` from web with the API and Next.js running and reCAPTCHA disabled for the local fixture. The test calls the pinned HTTPS API directly without cookies, then checks that browser sign-in still works and the Next.js proxy omits the session token header. Never expose the signing key through a public web environment variable.

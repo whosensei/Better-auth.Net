@@ -16,14 +16,26 @@ internal sealed class OperationContext(string host, string domain, IPAddress? ad
     internal IPAddress? Address => address;
     internal bool TrustedOrigin { get; init; } = true;
     internal string? CaptchaResponse { get; init; }
-    internal string? Authorization { get; init; }
+    internal bool HasAuthorization { get; init; }
+    internal string? Authorization { get; set; }
+    internal SessionCredentials Credentials { get; init; } = new();
+    internal SessionBearer? Bearer { get; set; }
+    internal string? SessionToken { get; set; }
+    internal Action<string?>? PublishBearer { get; init; }
+    internal void OnCommit(Action apply) => (pending ??= []).Add(apply);
     internal string UserAgent { get; init; } = "";
     internal string Route { get; init; } = "unknown";
     internal bool Write { get; init; }
     public CancellationToken Cancellation { get; set; }
     internal PlatformSession? Administrator { get; set; }
 
-    public string? Read(string key) => read(key);
+    internal string? IncomingCookie(string key) => read(key);
+    public string? Read(string key)
+    {
+        if (Bearer == null) return read(key);
+        if (key == Bearer.CookieName) return SessionToken == null ? null : Bearer.Sign(SessionToken);
+        return key == SessionCookie.Name ? null : read(key);
+    }
     internal bool TryRead(string key, [NotNullWhen(true)] out string? value) => (value = read(key)) != null;
     private List<Action>? pending;
 

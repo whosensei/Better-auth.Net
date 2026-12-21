@@ -160,3 +160,18 @@ Reviewed [upstream implementation](../better-auth-main/packages/better-auth/src/
 | Provider profile mapping and bot checks | [UsernameMappingOnlyAppliesToNewSocialProfiles](../better-auth-dotnet/tests/Auth.IntegrationTests/Social/SocialTests.cs), [EmailOperationsRequireProofBeforeWriting](../better-auth-dotnet/tests/Auth.IntegrationTests/Security/RecaptchaTests.cs) |
 
 The tenant host scopes every lookup and unique key. Platform administrators have separate email credentials. The canonical credential is the local user's password hash. Optional username login uses the existing session cookie and application bearer scheme. Raw session tokens stay out of JSON. Only local callback paths are accepted and redirect metadata is deferred until MFA completes. Host-managed email confirmation links use an encoded fragment and POST verification. The port uses fixed SQL columns and typed response fields. Disabling display storage skips writes and validation. Usernames are independent of the display name, permissions and directory membership.
+
+## Session Bearer
+
+Reviewed the [upstream plugin](../better-auth-main/packages/better-auth/src/plugins/bearer/index.ts) and [bearer suite](../better-auth-main/packages/better-auth/src/plugins/bearer/bearer.test.ts). See [host setup](../better-auth-dotnet/docs/host-integration.md#session-bearer-transport), [unit tests](../better-auth-dotnet/tests/Auth.UnitTests/SessionBearerTests.cs), [SQL tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Sessions/SessionBearerTests.cs) and the [direct API and browser test](../auth-demo/web/tests/bearer.spec.ts).
+
+| Upstream behavior | .NET coverage |
+|---|---|
+| Sign-in header, session reads, list, server actions, unsigned values, scheme casing, spacing and URL encoding | SignedAndRawCredentialsWorkAcrossSessionEndpointsAndProtectedRoutes, NativeClientAndTenantOptIn |
+| Matching sessions, conflicting users or two sessions for one owner, revoked credentials and stale cookies | DifferentLiveCredentialsRejectBeforeWritesEvenForOneOwner, ExpiredSessionCannotBeRenewedAndLiveCookieWins |
+| Invalid bearer, custom prefix, signature enforcement and signing key changes | SignaturePolicyCookiePrefixAndRollover, AcceptsEncodedAndDecodedSignaturesAndRotatesKeys |
+| Normalize before plugin work and preserve selection across authentication and service dispatch | ConflictPrecedesPluginGuardAndOriginsStillApply, SignedAndRawCredentialsWorkAcrossSessionEndpointsAndProtectedRoutes |
+| Header merging and session issuance boundaries | PublishingMergesExposedHeadersAndClearingRemovesTheCredential, NoHeaderOnRollbackOrUnfinishedMfa |
+| Application JWT separation | JwtRemainsSeparateAndCannotUseCookieFallback |
+
+Normalization uses operation state and a request-local selection. The host's raw HTTP headers remain unchanged. There is no TypeScript cookie cache or secondary-storage-only mode in this port. Each operation rechecks the selected session in tenant-scoped SQL. The adapter retains __Host- cookies, reserves compact JWTs for the JWT codec and leaves SCIM directory credentials separate. Strict signature mode also rejects unsigned cookies. The signed header is intended for sessions issued by this .NET host.

@@ -199,3 +199,34 @@ An availability response reserves nothing. Handle `USERNAME_IS_ALREADY_TAKEN` on
 When verified email is required, an unverified account receives `EMAIL_NOT_VERIFIED` only after the correct password. Enable `SendVerificationOnSignIn` and configure credential email delivery for automatic resends. An optional trusted HTTPS verification page receives token and URL-encoded callbackURL in its fragment. The page must POST the token to /verify-email and validate the local return path before navigation. Never log the fragment or treat it as an authenticated session.
 
 The Google reCAPTCHA defaults cover username sign-in too. Add an action for /sign-in/username to any v3 action switch and include that route in custom endpoint lists. The ASP.NET principal exposes the canonical value as preferred_username. Continue using the stable user ID for authorization.
+
+## Session bearer transport
+
+Register this optional extension from Auth.AspNetCore after AddAuth. It uses the existing tenant sessions, routes and SQL store. No database migration or JWT registration is required. Store a dedicated random key of at least 32 bytes as Base64 in the host secret manager and use the same key on all replicas.
+
+```csharp
+var encoded = builder.Configuration["Bearer:SigningKey"]
+    ?? throw new InvalidOperationException("Configure the session signing key.");
+builder.Services.AddAuthBearer(Convert.FromBase64String(encoded), options =>
+{
+    options.RequireSignature = true;
+    options.EnabledForTenant = slug => slug == "studio";
+});
+builder.Services.AddAuthentication("Auth").AddAuthSession();
+```
+
+1. Sign in on the validated HTTPS tenant host. Read `set-auth-token` only after a successful session write. A pending MFA challenge has no session credential. Complete the challenge first.
+2. Send `Authorization: Bearer <credential>` on the same host, including GET /api/auth/get-session, GET /api/auth/list-sessions or a protected application endpoint. Both the encoded header and its URL-decoded form work. Do not send a second user's cookie.
+3. POST /api/auth/refresh-session to renew a renewable session. Replace the stored credential with the returned header. Ordinary reads do not refresh it. POST /api/auth/sign-out revokes that session. Remove the credential locally on sign-out or loss of access.
+
+The response header carries the same signed opaque credential as the host-only session cookie. A holder has the full session's authority, including renewal and any enabled application-token exchange. Keep the value in secure client storage. Redact Authorization, Cookie, Set-Cookie and set-auth-token in all telemetry. Enabling this transport exposes a credential to scripts that can read sign-in responses. Keep browser-facing proxies cookie-only unless this exposure is explicitly intended. The extension merges the exposed header list without authorizing additional origins. Existing HTTPS, origin, tenant, current policy, expiry and revocation checks remain in force.
+
+| Option | Behavior |
+|---|---|
+| RequireSignature | Defaults to false for upstream compatibility. Raw session values are accepted in that mode. True rejects unsigned bearer and cookie values, including old raw cookies. Plan for reauthentication. |
+| CookiePrefix | Defaults to better-auth. The cookie name is __Host-{prefix}.session_token. A prefix change requires clients to obtain the new cookie. |
+| PreviousSigningKeys | Verification only. During rotation deploy both keys to all replicas before changing the issuing key. Renewals use the current key. Remove retired keys after rollover. To invalidate a session, revoke it in SQL. |
+| EnabledForTenant | Defaults to all active tenants. Disabled tenants keep their existing cookie and JWT behavior. Platform, guest and SCIM directory credentials stay separate. |
+| AllowCookieFallback | Defaults to true. A valid cookie wins against an invalid or revoked session bearer. Set false for clients that must reject an invalid session bearer even when a cookie is present. |
+
+Two distinct live session credentials return HTTP 400 with CONFLICTING_SESSION_CREDENTIALS before operation hooks, even for the same account. A matching pair is accepted. A live bearer wins over a stale cookie. Compact JWTs stay on the application JWT path with no cookie fallback. A JWT cannot renew a tenant session or be exchanged for another application token pair. The optional bearer extension accepts opaque identifiers issued by this .NET store. It does not import sessions from a TypeScript database.

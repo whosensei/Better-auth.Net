@@ -39,6 +39,10 @@ internal sealed class OperationRunner(IServiceScopeFactory scopes, AuthContext c
         try
         {
             if (rejection != null) return result = rejection.As<T>();
+            if (operation.Audience == Audience.Tenant && operation.Route != "/scim/v2" &&
+                services.GetService<SessionBearer>() != null &&
+                await services.GetRequiredService<SessionReader>().NormalizeAsync(client) is { } conflict)
+                return result = conflict.As<T>();
             var protection = services.GetRequiredService<AuthProtection>();
             var blocked = await protection.LimitAsync(client, operation.Recipient, operation);
             if (blocked != null) return result = blocked.As<T>();

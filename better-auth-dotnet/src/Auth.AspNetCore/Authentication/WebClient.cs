@@ -9,6 +9,8 @@ internal static class WebClient
     internal static OperationContext Open(HttpContext http, string domain)
     {
         var request = http.Request;
+        var credentials = http.Features.Get<SessionCredentials>();
+        if (credentials == null) http.Features.Set(credentials = new SessionCredentials());
         return new(request.Host.Host, domain, http.Connection.RemoteIpAddress,
             key => request.Cookies[key], (key, value, expires, strict, age) =>
             {
@@ -25,8 +27,23 @@ internal static class WebClient
             })
         {
             IsWeb = true,
-            CaptchaResponse = request.Headers["x-captcha-response"].ToString(),
+            Credentials = credentials,
+            PublishBearer = value =>
+            {
+                var headers = http.Response.Headers;
+                if (value == null)
+                {
+                    headers.Remove(SessionBearer.Header);
+                    return;
+                }
+                headers[SessionBearer.Header] = value;
+                var exposed = headers.GetCommaSeparatedValues("Access-Control-Expose-Headers");
+                if (!exposed.Contains(SessionBearer.Header, StringComparer.OrdinalIgnoreCase))
+                    headers.AppendCommaSeparatedValues("Access-Control-Expose-Headers", SessionBearer.Header);
+            },
             TrustedOrigin = RequestGuard.IsSameOriginHttps(http),
+            CaptchaResponse = request.Headers["x-captcha-response"].ToString(),
+            HasAuthorization = request.Headers.ContainsKey("Authorization"),
             Authorization = request.Headers.TryGetValue("Authorization", out var header) ? header.ToString() : null,
             UserAgent = request.Headers.UserAgent.ToString(),
             Cancellation = http.RequestAborted,
@@ -42,7 +59,8 @@ internal static class WebClient
         var protection = http.RequestServices.GetRequiredService<AuthProtection>();
         var email = context.Arguments.OfType<EmailRequest>().FirstOrDefault()?.Email;
         var client = Open(http, http.RequestServices.GetRequiredService<Domain>().Value);
-        var rejection = await protection.LimitAsync(client, email);
+        var rejection = await http.RequestServices.GetRequiredService<SessionReader>().NormalizeAsync(client)
+            ?? await protection.LimitAsync(client, email);
         if (rejection == null) return await next(context);
         return rejection.As<object>().ToHttp(http);
     }

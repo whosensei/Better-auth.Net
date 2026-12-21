@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.Http;
 namespace Auth.AspNetCore;
 
 /// <summary>One non-web client per DI scope. No caller-supplied identities or session claims.</summary>
-internal sealed class AuthContext(IHttpContextAccessor accessor, Domain domain, TimeProvider clock) : IAuthContext
+internal sealed class AuthContext(IHttpContextAccessor accessor, Domain domain, TimeProvider clock,
+    SessionBearerClient? bearer = null) : IAuthContext
 {
     private string? origin;
     private IPAddress? address;
@@ -34,7 +35,12 @@ internal sealed class AuthContext(IHttpContextAccessor accessor, Domain domain, 
         if (accessor.HttpContext is { } request) return WebClient.Open(request, domain.Value);
         if (origin == null)
             throw new InvalidOperationException("Bind IAuthContext to a tenant or platform in a dedicated scope first.");
-        return new(origin, domain.Value, address, Read, Write);
+        return new(origin, domain.Value, address, Read, Write)
+        {
+            HasAuthorization = bearer?.IsExplicit == true,
+            Authorization = bearer?.Authorization,
+            PublishBearer = bearer == null ? null : bearer.Publish
+        };
     }
 
     private string? Read(string key) =>

@@ -29,3 +29,22 @@ builder.Services.Configure<TenantSessionOptions>(options =>
 | POST /revoke-session | Pass `{"sessionId":"<public GUID>"}`. Revocation is idempotent and limited to the caller's sessions |
 | POST /revoke-other-sessions | Keep only the current session |
 | POST /revoke-sessions | Sign out of all sessions of this tenant user |
+
+## Session bearer authentication
+
+Register the optional extension after AddAuth with a dedicated random key of at least 32 bytes loaded from secret configuration.
+
+```csharp
+builder.Services.AddAuthBearer(signingKey, options =>
+{
+    options.RequireSignature = true;
+    options.CookiePrefix = "better-auth";
+    options.EnabledForTenant = slug => slug == "studio";
+});
+```
+
+Successful session issuance or renewal returns a signed credential in `set-auth-token`. Keep it secret. Send it unchanged as a Bearer credential in Authorization on the same tenant host. Complete MFA before expecting a credential. Signing out revokes the session. Existing SQL session policy applies without a schema change.
+
+By default unsigned session values are accepted. RequireSignature also rejects legacy unsigned cookies. PreviousSigningKeys supports rollover. A live cookie survives an invalid session bearer unless AllowCookieFallback is false. Two different live sessions return 400 with CONFLICTING_SESSION_CREDENTIALS. Compact application JWTs never use cookie fallback.
+
+A browser that reads the response header can access the full session credential. Keep this header out of browser proxies and logs. Native hosts can use a scoped SessionBearerClient with IAuthContext.

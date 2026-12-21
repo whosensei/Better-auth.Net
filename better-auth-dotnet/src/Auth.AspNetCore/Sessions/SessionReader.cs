@@ -7,9 +7,14 @@ namespace Auth.AspNetCore;
 
 internal sealed class SessionReader(AuthDb db, TimeProvider clock, TenantSessionPolicy policy,
     TenantCredentialPolicy credentials, IEnumerable<IAccessTokenCodec> codecs, IEnumerable<ITwoFactorGate> gates,
-    IEnumerable<ISignInPolicy> providers)
+    IEnumerable<ISignInPolicy> providers, SessionBearer? bearer = null)
 {
     private Task<Session?>? current;
+
+    internal Task<AuthFailure?> NormalizeAsync(OperationContext client) =>
+        bearer != null && db.Current is { } tenant
+            ? client.Credentials.NormalizeAsync(client, bearer, tenant, this)
+            : Task.FromResult<AuthFailure?>(null);
 
     internal string AuthenticationMethod(Session session)
     {
@@ -64,7 +69,7 @@ internal sealed class SessionReader(AuthDb db, TimeProvider clock, TenantSession
         }
         else
         {
-            if (!client.TryRead(SessionCookie.Name, out var token))
+            if (SessionCookie.Read(client) is not { } token)
                 return null;
             var hash = OpaqueToken.Hash(token);
             session = await query.SingleOrDefaultAsync(s => s.TokenHash == hash, client.Cancellation);

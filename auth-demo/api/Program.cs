@@ -23,6 +23,8 @@ var connection = $"Server=127.0.0.1,{sqlPort};Database={database};User Id=sa;Pas
 builder.Services.AddAuth(connection, "example.test");
 builder.Services.Configure<AccountOptions>(options => options.AllowDeletion = (_, _) => true);
 builder.Services.AddUsername();
+if (builder.Configuration["Bearer:SigningKey"] is { } bearerKey)
+    builder.Services.AddAuthBearer(Convert.FromBase64String(bearerKey), options => options.RequireSignature = true);
 builder.Services.AddStudioSocialLogin(builder.Configuration);
 builder.Services.AddCredentialEmails<LocalTestInbox>();
 builder.Services.AddPasswordless(options => options.ForTenant = (_, _) => new(MagicLinks: false));

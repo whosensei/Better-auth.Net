@@ -12,7 +12,7 @@ internal sealed class RefreshSessionHandler(
     internal async Task<AuthResult<SessionRenewal>> HandleAsync(OperationContext client)
     {
         if ((client.Authorization != null) ||
-            !client.TryRead(SessionCookie.Name, out var cookie))
+            SessionCookie.Read(client) is not { } cookie)
             return new(401, null);
 
         var current = await reader.CurrentAsync(client);

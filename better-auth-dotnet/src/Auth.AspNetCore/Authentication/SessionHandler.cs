@@ -12,7 +12,7 @@ namespace Auth.AspNetCore;
 
 internal sealed class SessionHandler(IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory logger, UrlEncoder encoder, AuthDb db, Domain domain, SessionReader sessions,
-    IOptions<ExternalUserOptions> externalUsers, IUserService users)
+    IOptions<ExternalUserOptions> externalUsers, IUserService users, SessionBearer? bearer = null)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -27,13 +27,22 @@ internal sealed class SessionHandler(IOptionsMonitor<AuthenticationSchemeOptions
                 return AuthenticateResult.Fail("Invalid impersonation.");
             return Ticket(current.User, current.Session, db.Current!.Id, "impersonation");
         }
-        if (!Request.Cookies.ContainsKey(SessionCookie.Name) && !Request.Headers.ContainsKey("Authorization"))
+        if (bearer != null && Request.Path.StartsWithSegments("/api/auth/scim/v2")) return AuthenticateResult.NoResult();
+        if (!Request.Cookies.ContainsKey(SessionCookie.Name) &&
+            (bearer == null || !Request.Cookies.ContainsKey(bearer.CookieName)) &&
+            !Request.Headers.ContainsKey("Authorization"))
             return AuthenticateResult.NoResult();
         var slug = TenantHost.Resolve(Request.Host.Host, domain.Value);
         if (!RequestGuard.IsSameOriginHttps(Context) || slug == null || !await db.BindAsync(slug, Context.RequestAborted))
             return AuthenticateResult.Fail("Invalid tenant request.");
 
-        var session = await sessions.CurrentAsync(WebClient.Open(Context, domain.Value));
+        var client = WebClient.Open(Context, domain.Value);
+        if (await sessions.NormalizeAsync(client) is { } failure)
+        {
+            rejection = failure;
+            return AuthenticateResult.Fail("Conflicting or invalid session credentials.");
+        }
+        var session = await sessions.CurrentAsync(client);
         if (session == null)
             return AuthenticateResult.Fail("Invalid or expired session.");
 
@@ -41,6 +50,12 @@ internal sealed class SessionHandler(IOptionsMonitor<AuthenticationSchemeOptions
             sessions.AuthenticationMethod(session),
             session.User.PasswordHash.Length > 0);
     }
+
+    private AuthFailure? rejection;
+
+    protected override Task HandleChallengeAsync(AuthenticationProperties properties) =>
+        rejection == null ? base.HandleChallengeAsync(properties) :
+            rejection.As<object>().ToHttp(Context).ExecuteAsync(Context);
 
     private AuthenticateResult Ticket(UserResponse user, SessionResponse session, Guid tenantId, string method,
         bool hasPassword = false)
