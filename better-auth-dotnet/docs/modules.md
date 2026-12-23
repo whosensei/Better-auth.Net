@@ -103,6 +103,8 @@ Numeric defaults are six digits, five minutes, three attempts and a 30-second re
 
 ## API keys
 
+[Optional Redis caching](security.md#optional-redis-read-caches) can reuse the key permission list after SQL confirms the exact row version. A changed key is read again under the same lock. Revocation, grant checks and quota enforcement remain live.
+
 Use a verified interactive session for owner operations. POST /api-key/create accepts name, permissions, expiresIn seconds, quota and optional metadata text. Only the create response includes the secret. GET /api-key/list and /api-key/get?id=… return metadata. POST /api-key/update accepts id and changed fields. POST /api-key/delete takes id. POST /api-key/delete-all-expired-api-keys cleans the current caller's expired keys.
 
 For named policies supply ApiKeyOptions.Configurations. The default policy comes from ForTenant. Send configId when creating a key. A policy with OrganizationOwned enabled also requires organizationId. ManagedOrganizations receives tenant ID, actor ID and operation (create, get, list, update or delete). It returns the organization IDs that actor can administer. OrganizationGrant receives tenant ID, organization ID, configuration ID and permissions. Check that the organization is active in this tenant and authorizes those grants. Both hooks deny by default. Back them with the application's current organization directory. Keep organization IDs stable and revoke keys before removing an organization.

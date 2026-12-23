@@ -4,6 +4,48 @@
 
 The tracker covers 536 files ending in .test.ts or .spec.ts and 12 additional shared suites and helpers. Initial dispositions come from paths. The rows measure inventory, not completed case review. For each source, enumerate individual behaviors including parameterized cases, record target test names and intentional deviations, then attach a passing CI result or an exclusion reason. Review shared suites once and track applicable SQL Server variants. A passing upstream test alone cannot demonstrate tenant isolation.
 
+## Auth flow benchmarks — 2026-12-22 UTC
+
+The opt-in Release [benchmark](auth-benchmarks.md) passed with disposable SQL Server 2022 and Redis 7. The final run measured 11,056 operations. For one pass over 42 sequential operations, Redis counters plus tenant caching reduced average SELECTs from 170 to 119 and total SQL commands from 322.45 to 192. Median summed time fell from 560.66 to 482.23 ms. [CSV results](auth-benchmarks.csv) include individual options and eight concurrent requests per wave.
+
+The normal Release integration run filtered by `FullyQualifiedName~Redis` passed nine tests with no skips, covering live policy, permission and revocation checks, outage behavior, counters, activity and challenge consumption.
+
+## Redis grants, challenges and activity — 2026-12-22 UTC
+
+The Release solution run passed 109 unit, 16 architecture, 6 plugin and 243 integration tests. Three live Keycloak cases were skipped. The six focused cases also passed after adding expiry, unversioned-provider and challenge removal assertions.
+
+[RedisFeatureTests.cs](../better-auth-dotnet/tests/Auth.IntegrationTests/Security/RedisFeatureTests.cs) passed six focused cases with disposable SQL Server and Redis 7. A SQL-only host issued, edited, disabled and revoked keys while another verified them with caching enabled. Checks covered host policy changes, suspension, expiry, tenant isolation, concurrent quota use and Redis interruption. Grant tests covered live revision changes, missing revisions, external ownership, unversioned providers and metric labels. Challenge tests covered concurrent callbacks, removal, purpose, issuer and expiry. A five-minute last-seen interval deferred the two-minute write, recorded activity at five minutes and preserved sign-out.
+
+The local Release comparison alternated 20 warm verifications per configuration with one permission and SQL counters. Both paths made 20 locked key reads. SQL alone retrieved the permissions column 20 times. Redis retrieved it zero times from SQL. Median elapsed times were 10.90 ms for SQL alone and 12.40 ms for Redis. Two focused runs also showed higher median latency with Redis. These measurements are diagnostic and include host processing. SQL alone is the default.
+
+EF found no pending model changes. The isolated SQL-only package consumer passed without Redis dependencies. Mintlify validation, link checks and the Studio production web build passed. Desktop and mobile Chrome passed 26 checks with all Redis options and a five-minute last-seen interval and 26 with SQL defaults. The selection included guest access, sessions, bearer credentials, application tokens, profile changes, account recovery, Google and generic OAuth with simulated provider responses.
+
+## Optional Redis read caches — 2026-12-22 UTC
+
+[RedisReadTests.cs](../better-auth-dotnet/tests/Auth.IntegrationTests/Security/RedisReadTests.cs) exercised SQL Server and Redis 7. A warm authorized profile request without enterprise providers used two EF reader commands with both caches and Redis counters. One checked the active tenant, its row version and provider presence. The other checked session eligibility and read the profile version. This compares with three readers for the same request using Redis counters alone. Cold fills add reads. The counts exclude non-query writes and do not measure latency.
+
+A second host using SQL alone changed the profile, credential version, suspension, MFA requirement, password policy, tenant activation and provider list, then signed out. Subsequent requests saw the committed changes with warm entries. The tests covered cookie and application bearer revocation, tenant isolation, swapped and invalid cache payloads, and Redis interruption with SQL counters.
+
+The full Release run passed 109 unit, 16 architecture, 6 plugin and 236 integration tests, with three live Keycloak cases skipped. One new integration case initially used a bearer issued by a different test host with an independent signing key. After correcting the test issuer, all 15 focused security and migration tests passed in Release, including that case.
+
+The EF migration check passed. EF reported no pending model changes and the reviewed forward SQL adds one non-null rowversion to auth.Users. The migration ran on fresh and upgraded disposable databases. The isolated SQL-only package consumer passed without Redis dependencies. The Studio build and Mintlify validation and link checks passed. Desktop and mobile Chrome passed 18 cases with both caches and Redis counters enabled and 18 with SQL alone.
+
+## Optional Redis counters — 2026-12-22 UTC
+
+The Release solution run passed 109 unit, 16 architecture, 6 plugin and 235 integration tests. Three live Keycloak cases were skipped. The isolated package consumer passed without Redis dependencies.
+
+The focused security and guest run passed 19 tests with disposable SQL Server and Redis 7 containers. [RedisTests.cs](../better-auth-dotnet/tests/Auth.IntegrationTests/Security/RedisTests.cs) covers concurrent reservations across hosts, tenant and platform isolation, matched and stale clears, expiry, sign-in success, lockout, disconnected Redis and a cold start without Redis connectivity.
+
+On the authorized profile test endpoint, the EF interceptor counted seven reader commands with a fresh GetSessionAsync call, four with GetRequestSessionAsync and SQL counters, and three with GetRequestSessionAsync and Redis counters. The session query count fell from two to one. These counts exclude non-query writes such as audit inserts and do not measure latency.
+
+The Studio web build passed. On isolated databases, desktop and mobile Chrome passed 18 cases with Redis and 18 using SQL counters. The selection included bearer login, profile, credentials, sessions, renewal, JWT, guest access and basic authentication. Repeating tests against an already used fixture triggered the configured guest submission limit. Mintlify validation and broken-link checks passed.
+
+## Sliding tenant sessions — 2026-12-21 UTC
+
+Passed 109 unit, 15 architecture and 6 plugin tests. Two targeted SQL Server runs passed 43 session, bearer, username and directory lifecycle cases and 7 additional JWT-related cases. Coverage included concurrent renewals, the absolute deadline, browser-only cookies, logout, refresh proof expiry after cookie renewal and an upgrade from the historical schema. Reviewed the forward SQL and verified that EF reported no pending model changes.
+
+The Studio production build passed. Desktop and mobile Chrome passed 14 cases with the administration fixture and 4 with signed bearer enabled, including the overlapping cross-tab case. Short runs used three-second renewal intervals and eight-second access tokens. Mintlify validation and broken-link checks passed on Node 22. These targeted runs excluded the full release and live Keycloak suites.
+
 ## Enterprise parity follow-up — 2026-12-20 UTC
 
 `sh tests/keycloak.sh --release` passed 295 tests with zero skips (89 unit, 185 integration, 15 architecture and 6 plugin). This included the disposable Keycloak OIDC and SAML flows and SQL Server migrations. All 14 production assemblies exceeded the 90% line coverage gate. Auth.Enterprise reached 97.32%, Auth.Scim 98.66% and Auth.SqlServer 97.71%. Package checks and the isolated consumer passed. EF reported no pending model changes.

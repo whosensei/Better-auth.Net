@@ -1,5 +1,7 @@
 # Auth .NET preview
 
+Use the [plain Markdown plugin index](docs/agents/README.md) to select a module and read its registration steps and verification checks.
+
 Use [Guest Access](docs/modules.md#guest-access) to opt selected lookups and form submissions into temporary visitor access.
 
 For [phone authentication](docs/modules.md#phone-authentication), register `AddPhoneNumber` from Auth.Passwordless with an SMS sender. Use `IPhoneNumberService` for OTP verification, phone and password sign-in, recovery and number changes.
@@ -10,6 +12,7 @@ See [enterprise onboarding](docs/modules.md#enterprise-onboarding) for IEnterpri
 
 Embed tenant-scoped authentication in a .NET 10 application backed by SQL Server. The host selects the plugins, exposes routes and enforces access to its business data.
 
+- [Integrate an existing application](INTEGRATION.md) walks through browser login, Minimal APIs, MVC and verification. For coding agents use the [documentation index](llms.txt) or [complete offline guide](llms-full.txt).
 - [Install in another ASP.NET Core host](docs/host-integration.md) covers source and NuGet references, setup and a sign-in test.
 - [Agent and contributor guide](AGENTS.md) covers implemented modules, architecture, coding rules and verification.
 
@@ -17,7 +20,7 @@ Embed tenant-scoped authentication in a .NET 10 application backed by SQL Server
 
 For the searchable site, run `npx mint dev` from `better-auth-dotnet/mintlify` using Node.js 22. Run `npx mint validate` and `npx mint broken-links` there after editing.
 
-Apply migrations through **GuestAccess**. SCIM clients must now [declare write schemas](docs/modules.md#required-write-schemas) for POST, PUT and PATCH. See [passwordless, API keys, federation and SCIM](docs/modules.md) for registration, [tenant provider mapping](docs/modules.md#tenant-provider-mapping), trust configuration and current limits. See [authentication history and linked accounts](docs/audit.md) for the administrator dashboard API, captured events and deployment considerations.
+Apply migrations through **SessionProfileVersion** even on SQL-only hosts. SCIM clients must now [declare write schemas](docs/modules.md#required-write-schemas) for POST, PUT and PATCH. See [passwordless, API keys, federation and SCIM](docs/modules.md) for registration, [tenant provider mapping](docs/modules.md#tenant-provider-mapping), trust configuration and current limits. See [authentication history and linked accounts](docs/audit.md) for the administrator dashboard API, captured events and deployment considerations.
 
 See [host provisioning hooks](docs/provisioning.md) for resolving enterprise identities, validating HR data before account creation and writing application records in the same transaction.
 
@@ -41,6 +44,8 @@ dotnet ef database update --project src/Auth.SqlServer --startup-project samples
 ```
 
 ## Security
+
+Optional [Auth.Redis](docs/security.md#optional-redis-counters) shares rate limits and password lockouts across hosts. Its [read caches](docs/security.md#optional-redis-read-caches) keep SQL checks for revocation and policy changes. SQL Server remains the default. Optional API key, permission and callback caches retain live authorization and single-use checks. See [activity writes and Redis metrics](docs/security.md#activity-writes-and-redis-metrics).
 
 See [tenant security](docs/security.md) for the optional Auth.Security plugin, SQL migration, rate limits, lockouts and password screening.
 
@@ -177,7 +182,7 @@ Call `builder.Services.AddAuthMultiSession();` after AddAuth to enable account s
 
 Apply the SessionManagement migration. Each tenant session gets a public ID. Sessions created before migration retain their expiration and have unknown device and start times. Sign in again to create a renewable session. Device labels are browser hints and may repeat. Activity timestamps update at most once a minute during normal reads.
 
-Register tenant settings before building the host. The defaults are seven days of validity, a 30-day absolute lifetime from sign-in and 15-minute access tokens. Renewal is explicit. GET requests never extend expiration.
+Register tenant settings before building the host. The defaults are seven days of validity, a 30-day absolute lifetime from sign-in and 15-minute access tokens. Automatic renewal is off by default. This example enables it for finance.
 
 ```csharp
 using Auth.AspNetCore;
@@ -188,6 +193,8 @@ builder.Services.Configure<TenantSessionOptions>(options =>
         ? new SessionPolicy
         {
             Lifetime = TimeSpan.FromHours(4),
+            SlidingExpiration = true,
+            RenewalInterval = TimeSpan.FromHours(1),
             MaximumLifetime = TimeSpan.FromHours(12),
             AccessTokenLifetime = TimeSpan.FromMinutes(5)
         }
@@ -201,6 +208,12 @@ builder.Services.Configure<TenantSessionOptions>(options =>
 | POST /revoke-session | Pass `{"sessionId":"<public GUID>"}`. Revocation is idempotent and limited to the caller's sessions |
 | POST /revoke-other-sessions | Keep only the current session |
 | POST /revoke-sessions | Sign out of all sessions of this tenant user |
+
+Apply the **SlidingSessions** migration before upgrading the host. It adds nullable workspace defaults and preserves each outstanding refresh credential's expiry. Set `SlidingExpiration = true` to renew a live tenant session on eligible successful authenticated requests. The interval must be positive and shorter than `Lifetime`. When omitted it defaults to one day or half the lifetime, whichever is shorter. A workspace can override the three lifetimes, sliding switch and interval in minutes. An inherited interval too long for the workspace uses the shorter default.
+
+For a four-hour session with a one-hour interval, a request 45 minutes after login leaves the expiry alone. A request two hours after login moves the deadline to hour six. No renewal crosses the absolute cap. No requests means no automatic extension. Background requests can count, so this is not an idle timeout.
+
+Forward all `Set-Cookie` values. Browser-only cookies remain browser-only. Signed session bearer clients must adopt `set-auth-token` when present. Application JWTs cannot renew a cookie. Explicit refresh remains available with sliding disabled.
 
 ## Session bearer authentication
 

@@ -5,12 +5,21 @@ description: "Integrate tenant authentication into ASP.NET Core 10 with SQL Serv
 
 A workspace has its own hostname, users, policies and sessions. With the parent domain `example.test`, Alice signs in at `one.example.test`. An operator provisions her account at `admin.example.test`. Each host keeps its own cookie.
 
+<Columns cols={2}>
+  <Card title="Integrate an existing API" icon="code" href="/integration">
+    Keep your routes, select a scheme and test a tenant login from the browser.
+  </Card>
+  <Card title="Run the sample server" icon="server" href="/setup">
+    Prepare SQL Server, create the first tenant and try the sample account endpoint.
+  </Card>
+</Columns>
+
 ## Choose a starting point
 
 | Goal | Guide | Check your result |
 |---|---|---|
 | Try the browser flows | [Run Studio](/studio) | Create an account and inspect its devices |
-| Add auth to an API | [Set up the host](/setup) | Serve a protected account endpoint |
+| Add auth to an API | [Integrate an existing API](/integration) | Serve a protected account endpoint |
 | Build a login screen | [Call the HTTP API](/client) | Read the session and sign out |
 | Skip the HTTP layer | [Inject C# services](/services) | Bind one tenant and client per scope |
 | Manage workspaces | [Administer tenants](/administration) | Invite a user and inspect [history](/audit) |

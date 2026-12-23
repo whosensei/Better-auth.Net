@@ -12,6 +12,8 @@ This walkthrough uses a .NET 10 web app, SQL Server, tenant cookie sessions and 
 
 For a backend that owns its own controllers or runs without HTTP routes, see [in-process services](using-services.md) and the [console consumer](../samples/Auth.Consumer/Program.cs).
 
+For shared rate limits and password lockouts, see [optional Redis counters](security.md#optional-redis-counters). See [optional read caches](security.md#optional-redis-read-caches) for version-checked tenant settings and session profiles. All read caches are opt-in. [Activity write intervals](security.md#activity-writes-and-redis-metrics) work without Redis.
+
 ## 1. Reference the library
 
 Choose one approach. Run the following from `better-auth-dotnet` with the .NET 10 SDK. Replace the example path with your web project.
@@ -86,7 +88,7 @@ export ConnectionStrings__Auth="${AUTH_SQL_CONNECTION:?Set a development SQL con
 dotnet ef database update --project src/Auth.SqlServer --startup-project samples/Auth.Server
 ```
 
-AuthDb uses `auth.__EFMigrationsHistory`. Preview 13 includes migrations through GuestAccess. Back up before upgrading. DirectoryAttributes adds nullable JSON storage on each SCIM User row. Existing rows continue to expose the canonical mailbox until contact data is supplied. Downgrading drops the additional attributes. The earlier DirectoryLifecycle migration copies existing SCIM profiles and attributes provider sessions to the previously exclusive directory. Admin-created accounts keep host profile ownership. Resolve multiple sources and retained deletions before any downgrade to the single-directory schema. Review migration SQL before deploying to an existing database. Your business schema and migrations remain host-owned.
+AuthDb uses `auth.__EFMigrationsHistory`. Preview 13 includes migrations through SessionProfileVersion. Apply this migration on SQL-only hosts too. Back up before upgrading. DirectoryAttributes adds nullable JSON storage on each SCIM User row. Existing rows continue to expose the canonical mailbox until contact data is supplied. Downgrading drops the additional attributes. The earlier DirectoryLifecycle migration copies existing SCIM profiles and attributes provider sessions to the previously exclusive directory. Admin-created accounts keep host profile ownership. Resolve multiple sources and retained deletions before any downgrade to the single-directory schema. Review migration SQL before deploying to an existing database. Your business schema and migrations remain host-owned.
 
 ## 4. Provision one tenant
 
@@ -217,7 +219,7 @@ builder.Services.AddAuthentication("Auth").AddAuthSession();
 
 1. Sign in on the validated HTTPS tenant host. Read `set-auth-token` only after a successful session write. A pending MFA challenge has no session credential. Complete the challenge first.
 2. Send `Authorization: Bearer <credential>` on the same host, including GET /api/auth/get-session, GET /api/auth/list-sessions or a protected application endpoint. Both the encoded header and its URL-decoded form work. Do not send a second user's cookie.
-3. POST /api/auth/refresh-session to renew a renewable session. Replace the stored credential with the returned header. Ordinary reads do not refresh it. POST /api/auth/sign-out revokes that session. Remove the credential locally on sign-out or loss of access.
+3. POST /api/auth/refresh-session to renew a renewable session. Replace the stored credential with the returned header. With sliding enabled, also accept replacement headers on authenticated reads. POST /api/auth/sign-out revokes that session. Remove the credential locally on sign-out or loss of access.
 
 The response header carries the same signed opaque credential as the host-only session cookie. A holder has the full session's authority, including renewal and any enabled application-token exchange. Keep the value in secure client storage. Redact Authorization, Cookie, Set-Cookie and set-auth-token in all telemetry. Enabling this transport exposes a credential to scripts that can read sign-in responses. Keep browser-facing proxies cookie-only unless this exposure is explicitly intended. The extension merges the exposed header list without authorizing additional origins. Existing HTTPS, origin, tenant, current policy, expiry and revocation checks remain in force.
 
@@ -344,3 +346,48 @@ For plain OAuth, set OpenIdConnect to false and configure Authorization, Token a
 Use Scopes, AuthorizationParameters, BasicAuthentication, TokenParameters, DiscoveryHeaders and TokenHeaders for provider-specific requests. Headers are restricted to custom X- names and exclude X-Forwarded- names. Protected authorization fields cannot be overridden. Exchange receives a prepared HTTP request for code redemption and refresh. Its response must use standard token fields. AccessTokenLifetime supplies a fallback when expires_in is absent. Keep credentials out of request logs and browser responses. IProviderTokenService and ILinkedAccounts use the same tenant and owner checks as built-in providers.
 
 OAuthPresets includes Auth0, Gumroad, HubSpot, Keycloak, Line, MicrosoftEntraId, Okta, Patreon, Slack and Yandex. HubSpot requires a host-supplied token inspection callback so sensitive URLs stay out of the shared HTTP pipeline. Entra uses a single directory GUID. LINE web clients need a channel secret of at least 32 bytes. Check the provider's current consent and redirect settings before deployment.
+
+
+## Sliding tenant sessions
+
+Apply the **SlidingSessions** migration before upgrading the host. It adds nullable workspace defaults and preserves each outstanding refresh credential's expiry. Set `SlidingExpiration = true` to renew a live tenant session on eligible successful authenticated requests. The interval must be positive and shorter than `Lifetime`. When omitted it defaults to one day or half the lifetime, whichever is shorter. A workspace can override the three lifetimes, sliding switch and interval in minutes. An inherited interval too long for the workspace uses the shorter default.
+
+For a four-hour session with a one-hour interval, a request 45 minutes after login leaves the expiry alone. A request two hours after login moves the deadline to hour six. No renewal crosses the absolute cap. No requests means no automatic extension. Background requests can count, so this is not an idle timeout.
+
+Forward all `Set-Cookie` values. Browser-only cookies remain browser-only. Signed session bearer clients must adopt `set-auth-token` when present. Application JWTs cannot renew a cookie. Explicit refresh remains available with sliding disabled.
+
+```csharp
+builder.Services.Configure<TenantSessionOptions>(options =>
+{
+    options.ForTenant = (_, _) => new()
+    {
+        SlidingExpiration = true,
+        Lifetime = TimeSpan.FromDays(7),
+        RenewalInterval = TimeSpan.FromDays(1),
+        MaximumLifetime = TimeSpan.FromDays(30),
+        AccessTokenLifetime = TimeSpan.FromMinutes(15)
+    };
+    options.ShouldRenew = http => !http.Request.Path.StartsWithSegments("/internal/render");
+});
+```
+
+Use `ShouldRenew` to exclude server-side rendering, polling or other requests that cannot deliver the updated credential. Keep cookie writes on the browser response. Concurrent renewals use a conditional SQL update. Only the winner writes the renewed cookie. A logout or account switch takes precedence. Legacy sessions with no creation date, platform and impersonation sessions are excluded.
+
+### Refresh application JWTs on demand
+
+Use one `Auth.Jwt.ApplicationTokenClient` per authenticated tenant and session ID. Keep it in trusted server memory across requests. Pass the current scoped `IApplicationTokenService` to each call. The first read exchanges the session, subsequent reads refresh inside the lead time, and concurrent callers share the replacement. A 401 from the resource triggers at most one refresh and retry. A failed refresh or expired refresh credential requires sign-in again. A 403 is returned directly.
+
+```csharp
+// Create once for this tenant session. The cookie policy controls session renewal.
+var client = new ApplicationTokenClient(TimeProvider.System, TimeSpan.FromSeconds(30), renewSession: false);
+
+// Use a trusted, fixed HTTPS destination with redirects and automatic cookies disabled.
+using var response = await client.GetAsync(tokens, async (access, ct) =>
+{
+    using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.example.test/reports");
+    request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", access);
+    return await transport.SendAsync(request, ct);
+}, cancellation);
+```
+
+Only supply replay-safe GET callbacks. Keep credentials out of logs, browser storage and redirects. This client has no timer. It refreshes before a read, even if the access token has already expired. The default `renewSession: true` allows a rotating refresh credential to extend a live session up to the absolute cap. For a cookie-backed caller use `false` so renewal follows the browser policy. Extending a session never extends an already issued refresh credential. Coordinate rotation and protected storage across replicas if requests for one session can reach multiple processes.

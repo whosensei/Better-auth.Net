@@ -8,7 +8,7 @@ Configure [SCIM group permissions](modules.md#scim-group-permissions) to map tru
 
 See [enterprise onboarding](modules.md#enterprise-onboarding) for IEnterpriseService sign-in selection and callbacks, OIDC discovery, SAML metadata, IProviderManagement updates and transactional provisioning.
 
-Reference Auth.AspNetCore for dependency injection and SQL Server, plus the plugin packages you use. Auth.Abstractions contains the public contracts and has no dependency on ASP.NET Core or EF Core. The bundled host uses .NET 10 and the ASP.NET Core shared framework. Apply SQL Server migrations through GuestAccess. For SCIM writes include the resource or PatchOp schema in `ScimRequest.Body`. The native service reports validation failures through `AuthResult.ErrorCode`. [Preview 13 modules](modules.md) explains the four additional plugins and their host contracts.
+Reference Auth.AspNetCore for dependency injection and SQL Server, plus the plugin packages you use. Auth.Abstractions contains the public contracts and has no dependency on ASP.NET Core or EF Core. The bundled host uses .NET 10 and the ASP.NET Core shared framework. Apply SQL Server migrations through SessionProfileVersion, including SQL-only hosts. For SCIM writes include the resource or PatchOp schema in `ScimRequest.Body`. The native service reports validation failures through `AuthResult.ErrorCode`. [Preview 13 modules](modules.md) explains the four additional plugins and their host contracts.
 
 ## Registration
 
@@ -102,7 +102,11 @@ Session, device and sign-out cookie changes are queued per operation. The runner
 
 Each operation creates a fresh DI scope and AuthDb. This keeps tenant binding, session checks and policy reads independent across calls. A local transaction on your application's DbContext does not cover these operations. Do not assume a business write and an invitation are atomic. For workflows spanning both, persist an application work item with the business write and handle retries and duplicate delivery explicitly. No shared transaction API is provided.
 
-Auth.Security uses ISecurityGuard and ISecurityStore from Auth.Core.Security. The host provides tenant binding, normalized request metadata and a scoped SQL Server store.
+Auth.Security reads policy from ISecurityStore and reserves attempts through ISecurityCounterStore. SQL Server supplies both by default. To share limits and lockouts in Redis, reference Auth.Redis and call AddAuthRedis with a connection string and an application-specific key prefix. Configure all replicas together. Existing counters are not transferred.
+
+The overload taking `AuthRedisOptions` supports independent `CacheTenants`, `CacheSessions`, `CacheApiKeys`, `CachePermissions` and `CacheTemporaryState` options. All default to false. API key verification always checks the locked SQL row. Permission caching requires an `IVersionedPermissionProvider` whose revision changes with every grant change. One-time state still requires a successful SQL delete. Set `UseCounters = false` for SQL counters with Redis read caches. SQL checks active tenants, settings versions and live session eligibility on every new request. Share Data Protection keys across replicas and use a unique Redis prefix per environment.
+
+An authorized ASP.NET Core GET can call `await http.GetRequestSessionAsync()` to display the session already validated by AddAuthSession. This keeps request limits, auditing and sliding renewal while avoiding a second tenant and session lookup. The snapshot excludes impersonation. Use ISessionService.GetSessionAsync for fresh verification after any change.
 
 ## Portable plugins
 
@@ -165,7 +169,32 @@ All routes below are relative to /api/auth on the tenant host.
 
 Enable assertion services with `AddAuthJwt(new JwtOptions { Issuer = "https://{tenant}.example.test", Audiences = ["api"] })`. The built-in store requires the JwtSigningKeys migration and shared Data Protection keys. Verification of issued assertions does not recheck the originating session.
 
-Application token operations emit application-token.exchange and application-token.refresh audit events. Cookie renewal uses ISessionService.RefreshSessionAsync and /refresh-session.
+Application token operations emit application-token.exchange and application-token.refresh audit events. Explicit cookie renewal uses ISessionService.RefreshSessionAsync and /refresh-session.
+
+Apply the **SlidingSessions** migration before upgrading the host. It adds nullable workspace defaults and preserves each outstanding refresh credential's expiry. Set `SlidingExpiration = true` to renew a live tenant session on eligible successful authenticated requests. The interval must be positive and shorter than `Lifetime`. When omitted it defaults to one day or half the lifetime, whichever is shorter. A workspace can override the three lifetimes, sliding switch and interval in minutes. An inherited interval too long for the workspace uses the shorter default.
+
+For a four-hour session with a one-hour interval, a request 45 minutes after login leaves the expiry alone. A request two hours after login moves the deadline to hour six. No renewal crosses the absolute cap. No requests means no automatic extension. Background requests can count, so this is not an idle timeout.
+
+Forward all `Set-Cookie` values. Browser-only cookies remain browser-only. Signed session bearer clients must adopt `set-auth-token` when present. Application JWTs cannot renew a cookie. Explicit refresh remains available with sliding disabled.
+
+### Refresh application JWTs on demand
+
+Use one `Auth.Jwt.ApplicationTokenClient` per authenticated tenant and session ID. Keep it in trusted server memory across requests. Pass the current scoped `IApplicationTokenService` to each call. The first read exchanges the session, subsequent reads refresh inside the lead time, and concurrent callers share the replacement. A 401 from the resource triggers at most one refresh and retry. A failed refresh or expired refresh credential requires sign-in again. A 403 is returned directly.
+
+```csharp
+// Create once for this tenant session. The cookie policy controls session renewal.
+var client = new ApplicationTokenClient(TimeProvider.System, TimeSpan.FromSeconds(30), renewSession: false);
+
+// Use a trusted, fixed HTTPS destination with redirects and automatic cookies disabled.
+using var response = await client.GetAsync(tokens, async (access, ct) =>
+{
+    using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.example.test/reports");
+    request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", access);
+    return await transport.SendAsync(request, ct);
+}, cancellation);
+```
+
+Only supply replay-safe GET callbacks. Keep credentials out of logs, browser storage and redirects. This client has no timer. It refreshes before a read, even if the access token has already expired. The default `renewSession: true` allows a rotating refresh credential to extend a live session up to the absolute cap. For a cookie-backed caller use `false` so renewal follows the browser policy. Extending a session never extends an already issued refresh credential. Coordinate rotation and protected storage across replicas if requests for one session can reach multiple processes.
 
 Configure `SocialPolicy.GenericOAuth` with trusted provider IDs, server credentials and HTTPS endpoints. Apply GenericOAuth after JwtSigningKeys. Use ISocialLoginService.StartAsync and CompleteAsync in the same client scope. Use GetLogoutUrlAsync before local sign-out to obtain a linked provider's end-session URL.
 

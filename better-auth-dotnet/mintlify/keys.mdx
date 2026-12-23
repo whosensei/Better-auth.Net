@@ -14,6 +14,10 @@ For named policies supply ApiKeyOptions.Configurations. The default policy comes
 
 GET /api-key/list defaults to personal keys. Pass organizationId to select an authorized organization and configId to narrow either list. The verification principal carries ConfigId and exactly one of UserId and OrganizationId. Policies must distinguish the two. The ApiKey scheme emits config_id plus either a name identifier or organization_id. Removing the manager does not revoke an organization's keys.
 
+## Optional permission cache
+
+Enable `AuthRedisOptions.CacheApiKeys` to reuse permission lists only when the locked SQL row version matches. Revocation and permission edits apply on the next verification. Each use still checks the current host policy, owner status and SQL budget. See [Redis options](/security#optional-redis-read-caches).
+
 ## Enforce grants and quotas
 
 Set Authorize to check the entire grant against current permissions at creation, permission changes and verification. By default only empty grants are permitted. MaxQuota caps the initial budget. Configure both RefillSeconds and RefillAmount to reset finite budgets on the next eligible use. Permissions are exact, case-sensitive strings. Never put secrets in names or metadata.

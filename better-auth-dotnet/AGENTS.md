@@ -2,6 +2,14 @@
 
 This is an embeddable .NET 10 authentication library in preview. Run commands below from this directory. Start with the [README](README.md) for protocols, [host walkthrough](docs/host-integration.md) for installation and [service guide](docs/using-services.md) for in-process use.
 
+## Integrating a consuming application
+
+Use the [plain Markdown plugin index](docs/agents/README.md) to select a module and read its registration steps and verification checks.
+
+Start with [INTEGRATION.md](INTEGRATION.md). Read the consumer's own instructions before editing. Use [llms.txt](llms.txt) to find a topic or [llms-full.txt](llms-full.txt) for a single offline reference. Keep consumer changes in the host. Preserve existing authentication defaults, tenant boundaries and business migrations. Verify a denied request, successful login, tenant isolation and sign-out with disposable fixtures. Report any untested steps and required settings without values.
+
+Edit [the Mintlify walkthrough](mintlify/integration.mdx) and the relevant topic pages first. Run `python3 docs/export-guides.py` from the library root after editing pages or navigation. Run `python3 docs/export-guides.py --check` to detect stale copies. Keep the Markdown guides and root exports in sync.
+
 ## What exists and where it belongs
 
 | Component under src | Responsibility and dependency rules |

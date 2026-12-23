@@ -1,7 +1,9 @@
 ---
-title: "Set up the host"
+title: "Run the sample server"
 description: "Migrate a development database, create a platform administrator and protect a route."
 ---
+
+Adding auth to your own application? Follow [the integration walkthrough](/integration) for project references, multiple schemes and a complete Program.cs. This page uses the bundled Auth.Server sample.
 
 Run commands from `better-auth-dotnet`. Install the .NET 10 SDK and dotnet-ef 10. Provide a SQL Server database and a trusted HTTPS certificate covering both sample hosts. Resolve both names to loopback for local testing.
 
@@ -79,7 +81,7 @@ Call `app.MapAuthPlatform()` only in a host that should serve administration. Fi
 ## Test the checkout
 
 
-From this directory with .NET 10 and Docker running, execute the tests against a disposable SQL Server database.
+From the library root with .NET 10 and Docker running, execute the tests against a disposable SQL Server database.
 
 ```sh
 sh tests/keycloak.sh --release

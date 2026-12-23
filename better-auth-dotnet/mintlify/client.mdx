@@ -3,6 +3,10 @@ title: "Build a login screen"
 description: "Use a same-origin browser client to check tenant capabilities and handle a session."
 ---
 
+If you are starting with a backend, first [map the tenant routes](/integration). Use the same browser origin for the page and API. A different port counts as a different origin. The host checks HTTPS and compares a supplied Origin with the request host and port.
+
+## Submit the login form
+
 Run this example on the tenant HTTPS origin. First create a user through the [platform API](/administration) or use a workspace with public registration. Pass the email and password from your form.
 
 ```js
@@ -24,6 +28,7 @@ async function login(email, password) {
   const options = await auth('options');
   if (!options.allowPassword) return { step: 'choose-provider' };
   const result = await auth('sign-in/email', { email, password });
+  if (result?.verificationRequired) return { step: 'verify-email', result };
   if (result?.twoFactorRequired) return { step: 'challenge', result };
   const session = await auth('get-session');
   return session ? { step: 'signed-in', session } : { step: 'check-account' };
@@ -31,6 +36,22 @@ async function login(email, password) {
 ```
 
 Show sign-up when `allowRegistration` is true. Submit `auth('sign-up/email', { name, email, password })`. An invitation has its own [acceptance flow](/administration). Follow the [MFA challenge](/mfa) before loading private data.
+
+## Load a protected resource
+
+After login, call the account route from [the integration walkthrough](/integration). A successful sign-in on the sample server uses `/account` instead. Handle a missing session separately from a permissions denial.
+
+```js
+async function loadAccount() {
+  const response = await fetch('/api/me', { cache: 'no-store' });
+  if (response.status === 401) return { step: 'sign-in' };
+  if (response.status === 403) return { step: 'access-denied' };
+  if (!response.ok) throw new Error('Failed to load account');
+  return { step: 'ready', account: await response.json() };
+}
+```
+
+For a browser app behind a proxy, forward the incoming cookie to the trusted API and relay each Set-Cookie response separately. Keep account responses out of shared caches. A login can succeed on the server while the next request fails if the proxy drops either direction.
 
 ## Verify sign-out
 

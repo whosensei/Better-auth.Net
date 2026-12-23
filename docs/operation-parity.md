@@ -4,6 +4,14 @@ Static review of the local TypeScript snapshot against .NET preview 13. [Test in
 
 **Present** means the primary capability exists. **Partial** means some behaviour or configuration is missing. **Different** means the port uses a different contract or policy. **Missing** means there is no corresponding public operation. **Host** means the business application owns the decision. These labels describe source inspection, independent of test status.
 
+## Optional counter storage
+
+The [upstream limiter](../better-auth-main/packages/better-auth/src/api/rate-limiter/index.ts) and [tests](../better-auth-main/packages/better-auth/src/api/rate-limiter/rate-limiter.test.ts) support secondary storage. The .NET port keeps SQL Server as the default and offers [Auth.Redis](../better-auth-dotnet/docs/security.md#optional-redis-counters) for counters and opt-in read caches. It retains tenant and platform isolation, fixed request windows and generation-checked password resets. SQL remains authoritative for sessions and policy. The [upstream session tests](../better-auth-main/packages/better-auth/src/api/routes/session-authority.test.ts) cover cookie caches and secondary storage. The .NET cache holds protected display data and versioned tenant settings. [Read cache tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Security/RedisReadTests.cs) verify live SQL checks after policy edits and revocation. [Redis integration tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Security/RedisTests.cs) cover multiple hosts, expiry, outages and SQL command counts.
+
+## API key and permission caching
+
+The [upstream API key adapter](../better-auth-main/packages/api-key/src/adapter.ts) and [tests](../better-auth-main/packages/api-key/src/adapter.test.ts) cover secondary storage. The .NET port accepts a cached permission list only after checking the locked SQL key version. Each verification rechecks host grants and consumes quota in SQL. Application permission providers can supply a live revision for cached groups. Social and federation state retain a conditional SQL delete for single use. See [Redis feature tests](../better-auth-dotnet/tests/Auth.IntegrationTests/Security/RedisFeatureTests.cs).
+
 ## Guest Access
 
 **Different** by design. The upstream [anonymous plugin](../better-auth-main/packages/better-auth/src/plugins/anonymous/index.ts) creates a user and session and [tests account linking](../better-auth-main/packages/better-auth/src/plugins/anonymous/anon.test.ts). The .NET [Guest Access plugin](../better-auth-dotnet/docs/modules.md#guest-access) issues a separate tenant credential for public forms. It creates no user and cannot link or upgrade to a signed-in account. All explicitly enabled actions in that tenant share the credential. Guests can submit repeatedly until the session expires or is revoked. See [guest integration tests](../better-auth-dotnet/tests/Auth.IntegrationTests/GuestAccessTests.cs) and the [browser flow](../auth-demo/web/tests/guest.spec.ts).
@@ -68,7 +76,7 @@ Use IApplicationTokenService for local JWT exchange and rotation and IProviderTo
 |---|---|---|---|
 | signInSocial | Different | Built-ins and tenant Generic OAuth registry. Direct OIDC requires explicit opt-in, state and nonce. Host chooses scopes | A · [OAuth review](#generic-oauth) |
 | callbackOAuth | Different | Browser relays query or form POST to social/complete. No caller-supplied redirect | A · [OAuth review](#generic-oauth) |
-| getSession | Present | ISessionService.GetSessionAsync with tenant-bound session lookup | C · Verify cases |
+| getSession | Present | ISessionService.GetSessionAsync with tenant-bound lookup and opt-in sliding renewal. Unlike upstream updateAge, the default stays explicit and an absolute limit applies. See SessionBearerTests and UsernameTests | C · Verify cases |
 | signOut | Present | IAuthService.SignOutAsync | C · Verify cases |
 | signUpEmail | Partial | SignUpAsync requires a name. No per-login rememberMe or callbackURL | C · Open |
 | signInEmail | Partial | SignInAsync has no rememberMe option | C · Open |

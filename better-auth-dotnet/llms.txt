@@ -1,0 +1,62 @@
+# Auth .NET
+
+> Embed tenant authentication in an existing .NET 10 application with SQL Server. Start with the cookie session walkthrough. Enable only the plugins your host needs.
+
+## Start here
+
+- [Integration walkthrough](INTEGRATION.md) — Install, protect a route and verify login.
+- [Complete documentation](llms-full.txt) — All Mintlify pages in navigation order.
+- [Contributor instructions](AGENTS.md) — Read before changing library code.
+
+## Plugin guides
+
+- [Auth.Enterprise](docs/agents/enterprise.md) — Connect a tenant to an approved OIDC or SAML identity provider.
+- [Auth.GuestAccess](docs/agents/guest-access.md) — Allow temporary tenant visitors to use selected public forms.
+- [Auth.Jwt](docs/agents/jwt.md) — Issue application tokens for an API that validates issuer and audience.
+- [Auth.ApiKeys](docs/agents/keys.md) — Issue scoped API credentials with quotas and expiration.
+- [Auth.TwoFactor](docs/agents/mfa.md) — Require a second factor during tenant sign-in.
+- [Auth.Passwordless](docs/agents/passwordless.md) — Deliver email codes, magic links or phone verification.
+- [Auth.Permissions](docs/agents/permissions.md) — Authorize a tenant user for a service action.
+- [Auth.Redis](docs/agents/redis.md) — Share counters or cache selected reads across replicas. SQL still validates sessions.
+- [Auth.Scim](docs/agents/scim.md) — Provision directory users, group memberships and lifecycle changes.
+- [Auth.Security](docs/agents/security.md) — Limit attempts and enforce password policies.
+- [Auth.Social](docs/agents/social.md) — Sign in or link accounts with an external OAuth provider.
+
+## Overview and setup
+
+- [Auth .NET](docs/agents/index.md) — Integrate tenant authentication into ASP.NET Core 10 with SQL Server.
+- [Add auth to an existing API](docs/agents/integration.md) — Keep your ASP.NET Core routes and sign-in schemes while adding tenant cookie sessions, a protected endpoint and a browser login.
+- [Run Studio](docs/agents/studio.md) — Exercise the Next.js client, test inbox, user directory and platform console locally.
+- [Run the sample server](docs/agents/setup.md) — Migrate a development database, create a platform administrator and protect a route.
+- [Build a login screen](docs/agents/client.md) — Use a same-origin browser client to check tenant capabilities and handle a session.
+
+## Sign-in and accounts
+
+- [Passwords and email](docs/agents/credentials.md) — Deliver verification, password reset and address change messages.
+- [Device sessions](docs/agents/sessions.md) — List devices, renew a session and revoke access.
+- [Two-step verification](docs/agents/mfa.md) — Enroll factors, complete challenges and manage trusted devices.
+- [Social login and Generic OAuth](docs/agents/social.md) — Configure callbacks, link accounts and manage provider credentials.
+- [Phone, email codes and magic links](docs/agents/passwordless.md) — Send a proof, collect confirmation and complete sign-in.
+
+## Authorization and integrations
+
+- [Permissions](docs/agents/permissions.md) — Grant service actions and restrict external users to specific owners.
+- [JWT and public keys](docs/agents/jwt.md) — Issue tenant assertions, publish JWKS and rotate session-backed application tokens.
+- [Register optional modules](docs/agents/modules.md) — Wire up phone authentication, passwordless email, API keys, federation and provisioning.
+- [API keys](docs/agents/keys.md) — Issue keys, control grants and manage request budgets.
+- [Enterprise SSO](docs/agents/enterprise.md) — Register providers and configure OIDC and SAML.
+- [SCIM provisioning](docs/agents/scim.md) — Connect a directory and manage users and groups.
+
+## Administration
+
+- [Tenants and users](docs/agents/administration.md) — Set registration policies, invite users, suspend access and delegate support.
+- [Tenant security](docs/agents/security.md) — Configure request limits, password screening and lockout.
+- [Audit history](docs/agents/audit.md) — Search recorded events and interpret administrative actions.
+- [Deployment and troubleshooting](docs/agents/operations.md) — Check host configuration and isolate common integration failures.
+
+## Developer reference
+
+- [C# services](docs/agents/services.md) — Use dependency injection, client scopes, plugins and transaction boundaries.
+- [Settings and defaults](docs/agents/settings.md) — Look up host inputs, tenant overrides, option callbacks and policy defaults.
+- [HTTP routes](docs/agents/routes.md) — Find the method, full path and input for tenant and platform requests.
+- [Request fields](docs/agents/requests.md) — Inspect constructor arguments, optional fields and query models by type.
