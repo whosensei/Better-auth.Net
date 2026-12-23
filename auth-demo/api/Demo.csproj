@@ -13,6 +13,7 @@
     <ProjectReference Include="../../better-auth-dotnet/src/Auth.Passwordless/Auth.Passwordless.csproj" />
     <ProjectReference Include="../../better-auth-dotnet/src/Auth.ApiKeys/Auth.ApiKeys.csproj" />
     <ProjectReference Include="../../better-auth-dotnet/src/Auth.Security/Auth.Security.csproj" />
+    <ProjectReference Include="../../better-auth-dotnet/src/Auth.Redis/Auth.Redis.csproj" />
     <ProjectReference Include="../../better-auth-dotnet/src/Auth.GuestAccess/Auth.GuestAccess.csproj" />
   </ItemGroup>
   <PropertyGroup Condition="'$(SocialTests)' == 'true'">

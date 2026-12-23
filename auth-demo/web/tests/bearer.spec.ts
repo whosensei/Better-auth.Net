@@ -28,6 +28,13 @@ test("direct session bearer works without cookies and stays out of browser respo
   expect(login.status).toBe(200);
   expect(Boolean(login.issued)).toBe(true);
   expect((await api("/api/me", login.issued)).status).toBe(200);
+  if (process.env.SHORT_RENEWAL === "1") {
+    await page.waitForTimeout(3200);
+    const renewed = await api("/api/me", login.issued);
+    expect(renewed.status).toBe(200);
+    expect(Boolean(renewed.issued)).toBe(true);
+    login.issued = renewed.issued;
+  }
   expect((await api("/api/auth/sign-out", login.issued, {})).status).toBe(200);
   expect((await api("/api/me", login.issued)).status).toBe(401);
 

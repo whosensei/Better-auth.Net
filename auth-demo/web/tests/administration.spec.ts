@@ -130,6 +130,8 @@ test("workspace security overrides persist and a policy-only change preserves si
   await page.getByLabel("Emails per recipient and route").fill("2");
   await page.getByLabel("Pwned Passwords lookup").selectOption("true");
   await page.getByLabel("Set session lifetimes").check();
+  await page.getByLabel("Sliding expiration").selectOption("true");
+  await page.getByLabel("Automatic renewal interval (minutes)").fill("15");
   await page.getByLabel("Session lifetime (minutes)", { exact: true }).fill("60");
   await page.getByLabel("Maximum lifetime including renewals (minutes)").fill("180");
   await page.getByLabel("JWT access token lifetime (minutes)").fill("10");
@@ -143,6 +145,8 @@ test("workspace security overrides persist and a policy-only change preserves si
   await click(page, "Open settings");
   await expect(page.getByLabel("Window (seconds)")).toHaveValue("120");
   await expect(page.getByLabel("Pwned Passwords lookup")).toHaveValue("true");
+  await expect(page.getByLabel("Sliding expiration")).toHaveValue("true");
+  await expect(page.getByLabel("Automatic renewal interval (minutes)")).toHaveValue("15");
   await expect(page.getByLabel("JWT access token lifetime (minutes)")).toHaveValue("10");
   await expect(page.getByLabel("MFA recovery codes")).toHaveValue("false");
   const origin = "http://admin.localhost:3210";
@@ -152,7 +156,7 @@ test("workspace security overrides persist and a policy-only change preserves si
   expect(result.status()).toBe(200);
   expect(await result.json()).toMatchObject({
     registrationMode: "invitation-only", allowPassword: true,
-    screening: { checkPwnedPasswords: null }, sessions: { lifetimeMinutes: null },
+    screening: { checkPwnedPasswords: null }, sessions: { lifetimeMinutes: null, slidingExpiration: null, renewalIntervalMinutes: null },
     factors: { trustedDeviceMinutes: 0, allowRecoveryCodes: false },
     rateLimits: { requestLimit: 75, sensitiveRequestLimit: 6, deliveryLimit: 2, requestWindowSeconds: 120 }
   });

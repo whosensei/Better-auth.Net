@@ -11,7 +11,7 @@ import Accounts from "./sessions/accounts";
 import Devices from "./sessions/devices";
 import CredentialForm, { type AccountAction } from "./credentials/credential-form";
 import WorkspaceAccess, { type Access } from "./workspace-access";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Eye, EyeOff, LogOut, ShieldCheck } from "lucide-react";
 
 type User = { username?: string; displayUsername?: string; phoneNumber?: string; image?: string; externalType?: string; hasPassword: boolean; name: string; email: string; emailVerified: boolean; twoFactorEnabled: boolean; tenantId: string; access: Access };
@@ -19,6 +19,12 @@ type User = { username?: string; displayUsername?: string; phoneNumber?: string;
 type Options = { slug: string; allowPassword: boolean; allowRegistration: boolean; allowInvitations: boolean };
 
 export default function Account({ user: signedIn, options }: { user: User | null; options: Options }) {
+  useEffect(() => {
+    if (!signedIn) return;
+    // A single navigation read lets the browser receive any renewed HttpOnly cookie.
+    void fetch("/api/auth/get-session", { cache: "no-store" }).catch(() => {});
+  }, [signedIn]);
+
   const [accounts, setAccounts] = useState(false);
   const [adding, setAdding] = useState(false);
   const user = adding ? null : signedIn;
@@ -155,7 +161,7 @@ export default function Account({ user: signedIn, options }: { user: User | null
       <button type="button" onClick={() => setShowDevices(true)}>Manage devices</button>
     </div>
     {user.emailVerified && <SocialButtons onLink={() => setLinking(true)} />}
-    <WorkspaceAccess access={user.access} />
+    <WorkspaceAccess access={user.access} allowPreview />
     <button className="primary" disabled={busy}>Sign out <LogOut size={18} /></button>
     <div role="alert">{error}</div>
   </form>;

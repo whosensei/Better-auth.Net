@@ -25,6 +25,14 @@ Run `pnpm test` in web with both servers running and Chrome installed. Each test
 
 The demo registers StudioPermissionProvider as an application-owned permission provider. Its example member group grants project view, create and edit, report viewing and no billing access. The account page shows the effective grants. Playwright checks the protected reports and billing endpoints and verifies access after sign-out.
 
+## Optional Redis counters and read caches
+
+The API uses SQL Server by default. Supply `ConnectionStrings__Redis` to the API to use [Redis counters](../better-auth-dotnet/docs/security.md#optional-redis-counters) for rate limits and password lockouts under the `studio:auth` prefix. Use a separate Redis database for isolated tests. The API applies the SessionProfileVersion migration at startup even without Redis. No web configuration is required.
+
+With Redis configured, set `Redis__CacheTenants=true` and/or `Redis__CacheSessions=true` to enable [protected read caches](../better-auth-dotnet/docs/security.md#optional-redis-read-caches). Both are off by default. Use `Redis__UseCounters=false` to keep counters in SQL. A cache outage falls back to SQL reads. Redis counter outages deny affected requests.
+
+The API also accepts `Redis__CacheApiKeys=true`, `Redis__CachePermissions=true` and `Redis__CacheTemporaryState=true`. These options default to off. Studio derives a revision from its fixed permission definitions. A database-backed application must read a current revision on every check. Set `Session__LastSeenMinutes=5` to reduce activity writes independently of Redis. The default is one minute.
+
 ## Platform administration
 
 Open [Platform administration](http://admin.localhost:3210/) in Chrome. For a new local StudioDemo database, create the first admin from the auth-demo directory. The following zsh commands prompt for the password without displaying it. Use 15 to 128 characters. The bootstrap command exits after creating the admin. Keep the regular API and web servers running for the browser.
@@ -81,7 +89,7 @@ Stop the regular API first. From auth-demo run `sh social-tests.sh` to build a t
 
 ## Security tests
 
-Open a workspace’s **Settings** to manage expiry, lockout, rate limits, screening, session and JWT lifetimes, trusted-device duration and MFA recovery. The demo injects ISessionService in its own /api/me handler. SQL Server persists the policy per workspace. The demo enables [Auth.Security](../better-auth-dotnet/docs/security.md). The local blocklist is active. Host defaults for optional online screening use `Security__Defaults__CheckPwnedPasswords=true` and independently `Security__Platform__CheckPwnedPasswords=true`. Run `pnpm test security.spec.ts` in web against the normal demo. The isolated social test host raises the shared loopback request limits for parallel browser tests and retains the default account and delivery limits.
+Open a workspace’s **Settings** to manage expiry, lockout, rate limits, screening, session and JWT lifetimes, trusted-device duration and MFA recovery. The demo uses GetRequestSessionAsync in /api/me to display the already authenticated session. SQL Server persists the policy per workspace. The demo enables [Auth.Security](../better-auth-dotnet/docs/security.md). The local blocklist is active. Host defaults for optional online screening use `Security__Defaults__CheckPwnedPasswords=true` and independently `Security__Platform__CheckPwnedPasswords=true`. Run `pnpm test security.spec.ts` in web against the normal demo. The isolated social test host raises the shared loopback request limits for parallel browser tests and retains the default account and delivery limits.
 
 ## Audit dashboard
 
@@ -118,3 +126,13 @@ Run `pnpm test username.spec.ts` in web against the running servers to check reg
 Set `Bearer__SigningKey` in the API process environment to a Base64-encoded random key of at least 32 bytes before running `sh api.sh`. The demo enables signed-only session credentials when this variable is present. Leave it unset for ordinary cookie-only sessions. Enabling or disabling signed cookies can require signing in again.
 
 Run `BEARER_TESTS=1 pnpm test bearer.spec.ts` from web with the API and Next.js running and reCAPTCHA disabled for the local fixture. The test calls the pinned HTTPS API directly without cookies, then checks that browser sign-in still works and the Next.js proxy omits the session token header. Never expose the signing key through a public web environment variable.
+
+## Sliding sessions and report access
+
+The API applies `SlidingSessions` at startup. Studio enables automatic renewal after one day for seven-day sessions with a 30-day absolute limit. Under **Settings → Sessions and MFA**, enable custom lifetimes to override sliding expiration and the renewal interval. Clear custom lifetimes to inherit the host configuration.
+
+On navigation the browser reads `/api/auth/get-session` once so it receives any renewed HttpOnly cookies. Server component reads suppress renewal because they cannot deliver those cookies. Authenticated requests can extend the session, including background requests. There is no heartbeat or inactivity timeout.
+
+**Preview report** calls a cookie-protected backend that uses a separate application JWT to read the report. The API keeps a rotating pair per tenant and session in process, shared by all tabs. It refreshes on demand within two seconds of access-token expiry or after expiration and retries an unauthorized GET once. A rejected refresh requires signing in again. The ephemeral application key and process-local cache are for this single-server demo. Production replicas require stable managed keys and shared coordination. The ES256 assertion and JWKS routes are separate.
+
+For a short local test, start the API with `DemoRenewalSeconds=3 DemoAccessSeconds=8 sh api.sh`. With the web server running, run `SHORT_RENEWAL=1 pnpm test tests/renewal.spec.ts` from web. The test waits for the access token to expire and checks two simultaneous reads, cookie extension and logout.

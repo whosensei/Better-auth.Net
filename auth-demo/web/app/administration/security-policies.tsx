@@ -12,6 +12,8 @@ export type SecurityPolicies = {
     lifetimeMinutes: number | null;
     maximumLifetimeMinutes: number | null;
     accessTokenMinutes: number | null;
+    slidingExpiration: boolean | null;
+    renewalIntervalMinutes: number | null;
   };
   factors: { trustedDeviceMinutes: number | null; allowRecoveryCodes: boolean | null };
   screening: { checkPwnedPasswords: boolean | null };
@@ -30,7 +32,9 @@ export function readSecurityPolicies(data: FormData): SecurityPolicies {
     sessions: {
       lifetimeMinutes: number("lifetimeMinutes"),
       maximumLifetimeMinutes: number("maximumLifetimeMinutes"),
-      accessTokenMinutes: number("accessTokenMinutes")
+      accessTokenMinutes: number("accessTokenMinutes"),
+      slidingExpiration: data.has("slidingExpiration") ? flag("slidingExpiration") : null,
+      renewalIntervalMinutes: number("renewalIntervalMinutes")
     },
     factors: {
       trustedDeviceMinutes: number("trustedDeviceMinutes"),
@@ -91,6 +95,12 @@ export function SessionSettings({ tenant }: { tenant: Settings }) {
         <input name="maximumLifetimeMinutes" type="number" min={Number(lifetime) || 1} max={525600}
           required defaultValue={sessions.maximumLifetimeMinutes ?? ""} />
       </label>
+      <Override label="Sliding expiration" name="slidingExpiration" value={sessions.slidingExpiration} />
+      <label>Automatic renewal interval (minutes)
+        <input name="renewalIntervalMinutes" type="number" min={1} max={(Number(lifetime) || 525600) - 1}
+          disabled={Number(lifetime) === 1} defaultValue={sessions.renewalIntervalMinutes ?? ""} />
+      </label>
+      <small>Leave blank to use the host interval or the shorter session default.</small>
       <label>JWT access token lifetime (minutes)
         <input name="accessTokenMinutes" type="number" min={1} max={Math.min(Number(lifetime) || 1440, 1440)}
           required defaultValue={sessions.accessTokenMinutes ?? ""} />

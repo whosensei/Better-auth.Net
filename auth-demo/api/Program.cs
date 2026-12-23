@@ -5,6 +5,7 @@ using Auth.ApiKeys;
 using Auth.Passwordless;
 using Auth.Permissions;
 using Auth.Security;
+using Auth.Redis;
 using Auth.TwoFactor;
 using System.Security.Claims;
 using Auth.AspNetCore;
@@ -23,6 +24,19 @@ var sqlPort = builder.Configuration.GetValue("DemoSqlPort", 15439);
 var connection = $"Server=127.0.0.1,{sqlPort};Database={database};User Id=sa;Password={password};TrustServerCertificate=True";
 builder.Services.AddAuth(connection, "example.test");
 builder.Services.AddAuthMultiSession();
+builder.Services.Configure<TenantSessionOptions>(options =>
+{
+    options.LastSeenInterval = TimeSpan.FromMinutes(builder.Configuration.GetValue("Session:LastSeenMinutes", 1));
+    // Server components cannot forward Set-Cookie. The browser reads get-session on mount.
+    options.ShouldRenew = http => !http.Request.Headers.ContainsKey("X-Studio-Render");
+    options.ForTenant = (_, _) => new()
+    {
+        SlidingExpiration = true,
+        RenewalInterval = TimeSpan.FromSeconds(builder.Configuration.GetValue("DemoRenewalSeconds", 86400)),
+        AccessTokenLifetime = TimeSpan.FromSeconds(builder.Configuration.GetValue("DemoAccessSeconds", 900))
+    };
+});
+builder.Services.AddReportClient();
 builder.Services.AddAuthJwt(new JwtOptions
 {
     Issuer = "https://{tenant}.example.test",
@@ -79,6 +93,16 @@ if (builder.Configuration["Recaptcha:SecretKey"] is { } secret)
 }
 builder.Services.AddAuthSecurity(options =>
     options.UseConfiguration(builder.Configuration.GetSection("Security")));
+if (builder.Configuration.GetConnectionString("Redis") is { Length: > 0 } redis)
+    builder.Services.AddAuthRedis(redis, "studio:auth", new AuthRedisOptions
+    {
+        CacheApiKeys = builder.Configuration.GetValue<bool>("Redis:CacheApiKeys"),
+        CachePermissions = builder.Configuration.GetValue<bool>("Redis:CachePermissions"),
+        CacheTemporaryState = builder.Configuration.GetValue<bool>("Redis:CacheTemporaryState"),
+        CacheTenants = builder.Configuration.GetValue<bool>("Redis:CacheTenants"),
+        CacheSessions = builder.Configuration.GetValue<bool>("Redis:CacheSessions"),
+        UseCounters = builder.Configuration.GetValue("Redis:UseCounters", true)
+    });
 builder.Services.AddAuthentication("Auth").AddAuthSession();
 builder.Services.AddAuthGuestAccess();
 builder.Services.AddPermissions<StudioPermissionProvider>();
@@ -125,9 +149,10 @@ app.MapGuestAccess();
 app.MapFeedback();
 app.MapAuthPlatform();
 app.MapWorkspace();
-app.MapGet("/api/me", async (ClaimsPrincipal principal, ISessionService sessions, CancellationToken cancellation) =>
+app.MapReportPreview();
+app.MapGet("/api/me", async (ClaimsPrincipal principal, HttpContext http) =>
 {
-    var result = await sessions.GetSessionAsync(cancellation);
+    var result = await http.GetRequestSessionAsync();
     if (!result.IsSuccess) return Results.StatusCode(result.StatusCode);
     if (result.Value is not { } current) return Results.Unauthorized();
     return Results.Ok(new

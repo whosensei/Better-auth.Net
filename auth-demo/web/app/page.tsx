@@ -12,14 +12,15 @@ export default async function Home() {
     return <Administration initial={list.ok ? await list.json() : null} />;
   }
 
-  const policy = await backend("/api/auth/options", cookie);
+  const render = (path: string) => backend(path, cookie, undefined, "", null, true);
+  const policy = await render("/api/auth/options");
   if (!policy.ok) return <section><h1>Workspace unavailable</h1><p>Check the workspace address or contact your administrator.</p></section>;
   const options = await policy.json();
-  const response = await backend("/api/me", cookie);
+  const response = await render("/api/me");
   if (response.status === 401) return <Account user={null} options={options} />;
   if (!response.ok) throw new Error("Could not load account");
 
-  const access = await backend("/api/workspace/access", cookie);
+  const access = await render("/api/workspace/access");
   if (access.status === 401) return <Account user={null} options={options} />;
   if (!access.ok) throw new Error("Could not load workspace permissions");
   return <Account options={options} user={{ ...await response.json(), access: await access.json() }} />;

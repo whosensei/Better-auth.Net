@@ -10,7 +10,7 @@ export function localTenant(host: string | null) {
 }
 const certificate = readFileSync("../demo.crt");
 
-export async function backend(path: string, cookie: string, body?: string, userAgent = "", captcha?: string | null): Promise<Response> {
+export async function backend(path: string, cookie: string, body?: string, userAgent = "", captcha?: string | null, render = false): Promise<Response> {
   const slug = localTenant((await headers()).get("host"));
   if (!slug || (slug === "admin") !== path.startsWith("/api/platform/"))
     return new Response(null, { status: 404 });
@@ -27,6 +27,7 @@ export async function backend(path: string, cookie: string, body?: string, userA
       method: body === undefined ? "GET" : "POST",
       headers: {
         host, cookie, "user-agent": userAgent, "content-type": "application/json",
+        ...(render ? { "x-studio-render": "1" } : {}),
         ...(captcha ? { "x-captcha-response": captcha } : {}),
         ...(guestWrite ? { origin: "https://" + host, "x-guest-access": "1" } : {}),
       },
