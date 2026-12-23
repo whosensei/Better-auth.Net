@@ -19,7 +19,7 @@ internal sealed class TokenHandler(
         if (session == null)
             return new(401, null);
         if (codecs.SingleOrDefault() is not { } codec) return new(503, null);
-        return await issuer.IssueAsync(session, codec, renew: false, client.Cancellation);
+        return await issuer.IssueAsync(session, codec, rotate: false, client.Cancellation);
     }
 
     internal async Task<AuthResult<TokenPair>> RefreshAsync(RefreshTokenRequest input, CancellationToken cancellation)
@@ -34,6 +34,6 @@ internal sealed class TokenHandler(
         if (codecs.SingleOrDefault() is not { } codec) return new(503, null);
         audit.UserId = session.UserId;
         audit.ResourceId = session.Id;
-        return await issuer.IssueAsync(session, codec, renew: true, cancellation);
+        return await issuer.IssueAsync(session, codec, rotate: true, cancellation, input.RenewSession);
     }
 }

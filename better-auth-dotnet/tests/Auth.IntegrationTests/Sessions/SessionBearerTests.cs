@@ -284,4 +284,36 @@ public sealed class SessionBearerTests(AuthFixture fixture) : IClassFixture<Auth
         using var fallback = Client(host, expired, cookie, "short");
         (await Status(fallback)).ShouldBe(HttpStatusCode.OK);
     }
+
+    [Fact]
+    public async Task SlidingRenewsSignedSessionsOnlyWhenDueAndOnlyOnceAcrossConcurrentReads()
+    {
+        await using var host = Host().WithWebHostBuilder(b => b.ConfigureServices(s =>
+            s.Configure<TenantSessionOptions>(o => o.ForTenant = (_, slug) => new()
+            {
+                SlidingExpiration = slug == "one", Lifetime = TimeSpan.FromMinutes(10),
+                RenewalInterval = TimeSpan.FromMinutes(3), MaximumLifetime = TimeSpan.FromMinutes(14)
+            })));
+        var (token, cookie) = await Login(host);
+        using var browser = Client(host, cookie: cookie);
+        using var bearer = Client(host, token);
+        using var foreign = Client(host, token, slug: "two");
+        fixture.Advance(TimeSpan.FromMinutes(2));
+        (await browser.GetAsync("get-session", Ct)).Headers.Contains("Set-Cookie").ShouldBeFalse();
+        fixture.Advance(TimeSpan.FromMinutes(1));
+        (await foreign.GetAsync("/account", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        var renewed = await bearer.GetAsync("/account", Ct);
+        (Issued(renewed) == token).ShouldBeTrue();
+        renewed.Headers.Contains("Set-Cookie").ShouldBeTrue();
+        fixture.Advance(TimeSpan.FromMinutes(4));
+        var reads = await Task.WhenAll(browser.GetAsync("get-session", Ct), bearer.GetAsync("get-session", Ct));
+        reads.All(r => r.IsSuccessStatusCode).ShouldBeTrue();
+        reads.Count(r => r.Headers.Contains(Header)).ShouldBe(1);
+        fixture.Advance(TimeSpan.FromMinutes(6));
+        (await browser.GetAsync("/account", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        fixture.Advance(TimeSpan.FromMinutes(1));
+        var expired = await bearer.GetAsync("/account", Ct);
+        expired.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        expired.Headers.Contains(Header).ShouldBeFalse();
+    }
 }

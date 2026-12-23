@@ -39,8 +39,17 @@ public sealed partial class ModuleTests
             INSERT auth.ScimUsers(TenantId, Directory, UserId, ExternalId, Active, Created, Modified)
             VALUES ({tenant.Id}, N'staff', {user.Id}, N'legacy', 1, SYSUTCDATETIME(), SYSUTCDATETIME())
             """, Ct);
+        await db.Database.MigrateAsync("20261221185036_GenericOAuth", Ct);
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT auth.Sessions(TenantId, UserId, TokenHash, RefreshTokenHash, CredentialVersion, TwoFactorVerified, ExpiresAt)
+            VALUES ({tenant.Id}, {user.Id}, {Guid.NewGuid().ToString("N")}, {Guid.NewGuid().ToString("N")}, NEWID(), 0, DATEADD(day, 1, SYSUTCDATETIME()))
+            """, Ct);
         await db.Database.MigrateAsync(Ct);
         (await db.BindAsync(tenant.Slug, Ct)).ShouldBeTrue();
+        db.Current!.SlidingExpiration.ShouldBeNull();
+        db.Current.RenewalIntervalMinutes.ShouldBeNull();
+        var legacy = await db.Sessions.SingleAsync(Ct);
+        legacy.RefreshExpiresAt.ShouldBe(legacy.ExpiresAt);
         db.Current!.GenericOAuthEnabled.ShouldBeNull();
         (await db.Users.SingleAsync(Ct)).PhoneNumber.ShouldBeNull();
         var row = await db.Set<DirectoryUser>().SingleAsync(Ct);

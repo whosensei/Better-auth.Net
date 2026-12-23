@@ -9,10 +9,18 @@ public sealed record TenantSecurity(Guid Id, string Slug, int? RequestLimit, int
 public sealed record CounterLease(Guid Generation, int RetryAfter);
 
 /// <summary>Atomic rate-limit storage scoped to the current tenant or platform.</summary>
-public interface ISecurityStore
+public interface ISecurityStore : ISecurityCounterStore
 {
     /// <summary>Read overrides after binding. Null indicates platform scope.</summary>
     TenantSecurity? Current { get; }
+}
+
+/// <summary>The configured counter backend could not safely process an operation.</summary>
+public sealed class CounterUnavailableException() : Exception("Security counters unavailable.");
+
+/// <summary>Atomic counters bound to the current tenant or the platform.</summary>
+public interface ISecurityCounterStore
+{
     /// <summary>Reserve one attempt or return the remaining delay.</summary>
     Task<CounterLease> ReserveAsync(string bucket, int limit, DateTimeOffset now,
         TimeSpan window, TimeSpan block, CancellationToken cancellation);

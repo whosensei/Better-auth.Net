@@ -2,6 +2,7 @@ namespace Auth.SqlServer;
 
 internal sealed class User : ITenantRow
 {
+    public byte[] ProfileVersion { get; private set; } = [];
     public Guid TenantId { get; init; }
     public Guid Id { get; init; } = Guid.NewGuid();
     public required string Email { get; set; }

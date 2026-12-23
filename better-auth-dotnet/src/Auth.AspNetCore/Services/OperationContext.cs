@@ -27,6 +27,7 @@ internal sealed class OperationContext(string host, string domain, IPAddress? ad
     internal string Route { get; init; } = "unknown";
     internal bool Write { get; init; }
     public CancellationToken Cancellation { get; set; }
+    internal Session? ValidatedSession { get; set; }
     internal PlatformSession? Administrator { get; set; }
 
     internal string? IncomingCookie(string key) => read(key);
@@ -38,6 +39,7 @@ internal sealed class OperationContext(string host, string domain, IPAddress? ad
     }
     internal bool TryRead(string key, [NotNullWhen(true)] out string? value) => (value = read(key)) != null;
     private List<Action>? pending;
+    internal bool HasPendingChanges => pending != null;
 
     public void Store(string key, string value, DateTimeOffset? expires = null, bool strict = false,
         TimeSpan? maxAge = null) => (pending ??= []).Add(() => write(key, value, expires, strict, maxAge));

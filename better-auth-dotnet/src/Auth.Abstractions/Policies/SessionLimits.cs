@@ -1,5 +1,5 @@
 namespace Auth.Abstractions;
 
-/// <summary>Supply all three durations or leave all null to inherit the host policy.</summary>
+/// <summary>Supply the three lifetimes with optional sliding overrides or leave all fields null to inherit host policy.</summary>
 public sealed record SessionLimits(int? LifetimeMinutes = null, int? MaximumLifetimeMinutes = null,
-    int? AccessTokenMinutes = null);
+    int? AccessTokenMinutes = null, bool? SlidingExpiration = null, int? RenewalIntervalMinutes = null);

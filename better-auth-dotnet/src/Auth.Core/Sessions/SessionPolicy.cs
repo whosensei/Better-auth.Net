@@ -12,10 +12,27 @@ public sealed record SessionPolicy
     /// <summary>Maximum lifetime of a signed access token.</summary>
     public TimeSpan AccessTokenLifetime { get; init; } = TimeSpan.FromMinutes(15);
 
+    /// <summary>Automatically extend eligible cookie and session bearer requests.</summary>
+    public bool SlidingExpiration { get; init; }
+
+    /// <summary>Minimum time between automatic renewals. Defaults to one day or half the lifetime, whichever is shorter.</summary>
+    public TimeSpan? RenewalInterval { get; init; }
+
+    /// <summary>Return a strictly later expiry only when automatic renewal is due.</summary>
+    public DateTimeOffset? Slide(DateTimeOffset? created, DateTimeOffset expires, DateTimeOffset now)
+    {
+        if (!SlidingExpiration || created == null) return null;
+        var interval = RenewalInterval ?? TimeSpan.FromTicks(Math.Min(Lifetime.Ticks / 2, TimeSpan.TicksPerDay));
+        if (now - created.Value < interval || expires - now > Lifetime - interval) return null;
+        var next = Renew(created, expires, now);
+        return next > expires ? next : null;
+    }
+
     /// <summary>Checks the policy before it is used.</summary>
     public void Validate()
     {
-        if (Lifetime <= TimeSpan.Zero || MaximumLifetime < Lifetime || AccessTokenLifetime < TimeSpan.FromSeconds(1))
+        if (RenewalInterval is { } interval && (interval <= TimeSpan.Zero || interval >= Lifetime) ||
+            Lifetime <= TimeSpan.Zero || MaximumLifetime < Lifetime || AccessTokenLifetime < TimeSpan.FromSeconds(1))
             throw new InvalidOperationException("Invalid session lifetime or access token duration.");
     }
 

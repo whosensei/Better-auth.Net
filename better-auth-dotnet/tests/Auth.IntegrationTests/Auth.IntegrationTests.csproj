@@ -4,6 +4,9 @@
     <IsTestProject>true</IsTestProject>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
+  <ItemGroup Condition="'$(AuthBenchmarks)' != 'true'">
+    <Compile Remove="Benchmarks/**/*.cs" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../samples/Auth.Server/Auth.Server.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
@@ -18,6 +21,7 @@
     <ProjectReference Include="../../src/Auth.TwoFactor/Auth.TwoFactor.csproj" />
     <ProjectReference Include="../../src/Auth.Social/Auth.Social.csproj" />
     <ProjectReference Include="../../src/Auth.Security/Auth.Security.csproj" />
+    <ProjectReference Include="../../src/Auth.Redis/Auth.Redis.csproj" />
     <ProjectReference Include="../../src/Auth.Passwordless/Auth.Passwordless.csproj" />
     <ProjectReference Include="../../src/Auth.ApiKeys/Auth.ApiKeys.csproj" />
     <ProjectReference Include="../../src/Auth.Enterprise/Auth.Enterprise.csproj" />

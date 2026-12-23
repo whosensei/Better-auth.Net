@@ -18,6 +18,7 @@
     <ProjectReference Include="../../src/Auth.TwoFactor/Auth.TwoFactor.csproj" />
     <ProjectReference Include="../../src/Auth.Social/Auth.Social.csproj" />
     <ProjectReference Include="../../src/Auth.Security/Auth.Security.csproj" />
+    <ProjectReference Include="../../src/Auth.Redis/Auth.Redis.csproj" />
     <ProjectReference Include="../../src/Auth.Passwordless/Auth.Passwordless.csproj" />
     <ProjectReference Include="../../src/Auth.ApiKeys/Auth.ApiKeys.csproj" />
     <ProjectReference Include="../../src/Auth.Enterprise/Auth.Enterprise.csproj" />

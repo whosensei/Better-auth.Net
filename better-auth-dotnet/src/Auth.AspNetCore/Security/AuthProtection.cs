@@ -30,6 +30,18 @@ internal sealed class AuthProtection(IEnumerable<ISecurityGuard> guards, IEnumer
 
     internal async Task<AuthFailure?> LimitAsync(OperationContext client, string? recipient, AuthOperation? operation = null)
     {
+        try
+        {
+            return await CheckRequestAsync(client, recipient, operation);
+        }
+        catch (CounterUnavailableException)
+        {
+            return new(503, "SECURITY_COUNTER_UNAVAILABLE");
+        }
+    }
+
+    private async Task<AuthFailure?> CheckRequestAsync(OperationContext client, string? recipient, AuthOperation? operation)
+    {
         var limited = await CheckAsync(guard?.LimitAsync(new SecurityRequest(client.Address, operation?.Route ?? client.Route,
             operation?.Write ?? client.Write, operation is { Audience: not Audience.Tenant },
             operation?.Route.StartsWith("/phone-number/", StringComparison.Ordinal) == true

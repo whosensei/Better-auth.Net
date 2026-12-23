@@ -3,14 +3,15 @@ using Auth.SqlServer;
 namespace Auth.AspNetCore;
 
 internal sealed class GetSessionHandler(
-    SessionReader reader)
+    SessionReader reader, SessionSlider slider)
 {
     internal async Task<AuthResult<CurrentSession>> HandleAsync(OperationContext client)
     {
-        var session = await reader.CurrentAsync(client);
-        if (session == null)
+        var display = await reader.DisplayAsync(client);
+        if (display == null)
             return new(200, null);
 
-        return new(200, new CurrentSession(ProfileMapping.Profile(session.User), ProfileMapping.Session(session, session.Id)));
+        await slider.TryRenewAsync(client);
+        return new(200, new CurrentSession(display.User, ProfileMapping.Session(display.Session, display.Session.Id)));
     }
 }

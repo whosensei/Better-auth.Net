@@ -11,7 +11,7 @@ using Microsoft.Extensions.Options;
 namespace Auth.AspNetCore;
 
 internal sealed class SessionHandler(IOptionsMonitor<AuthenticationSchemeOptions> options,
-    ILoggerFactory logger, UrlEncoder encoder, AuthDb db, Domain domain, SessionReader sessions,
+    ILoggerFactory logger, UrlEncoder encoder, AuthDb db, Domain domain, SessionReader sessions, SessionSlider slider,
     IOptions<ExternalUserOptions> externalUsers, IUserService users, SessionBearer? bearer = null)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
@@ -42,13 +42,26 @@ internal sealed class SessionHandler(IOptionsMonitor<AuthenticationSchemeOptions
             rejection = failure;
             return AuthenticateResult.Fail("Conflicting or invalid session credentials.");
         }
-        var session = await sessions.CurrentAsync(client);
-        if (session == null)
+        var display = await sessions.DisplayAsync(client);
+        if (display == null)
             return AuthenticateResult.Fail("Invalid or expired session.");
 
-        return Ticket(ProfileMapping.Profile(session.User), ProfileMapping.Session(session, session.Id), session.TenantId,
-            sessions.AuthenticationMethod(session),
-            session.User.PasswordHash.Length > 0);
+        var session = display.Session;
+        var ticket = Ticket(display.User, ProfileMapping.Session(session, session.Id),
+            session.TenantId, sessions.AuthenticationMethod(session), display.HasPassword);
+        if (ticket.Succeeded && HttpMethods.IsGet(Request.Method))
+            Context.Features.Set(new RequestSession(client));
+        // Wait for the endpoint outcome before extending an ordinary protected request.
+        if (ticket.Succeeded && client.Authorization == null)
+            Response.OnStarting(async () =>
+            {
+                if (Response.StatusCode is >= 200 and < 300)
+                {
+                    await slider.TryRenewAsync(client);
+                    client.Publish();
+                }
+            });
+        return ticket;
     }
 
     private AuthFailure? rejection;

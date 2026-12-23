@@ -6,6 +6,7 @@ namespace Auth.AspNetCore;
 
 internal sealed class TenantSessionPolicy(AuthDb db, IOptionsSnapshot<TenantSessionOptions> options)
 {
+    internal TimeSpan LastSeenInterval => options.Value.LastSeenInterval;
     private SessionPolicy? current;
     internal SessionPolicy Current => current ??= Resolve();
 
@@ -19,7 +20,10 @@ internal sealed class TenantSessionPolicy(AuthDb db, IOptionsSnapshot<TenantSess
             {
                 Lifetime = TimeSpan.FromMinutes(lifetime),
                 MaximumLifetime = TimeSpan.FromMinutes(maximum),
-                AccessTokenLifetime = TimeSpan.FromMinutes(access)
+                AccessTokenLifetime = TimeSpan.FromMinutes(access),
+                SlidingExpiration = tenant.SlidingExpiration ?? policy.SlidingExpiration,
+                RenewalInterval = tenant.RenewalIntervalMinutes is int minutes ? TimeSpan.FromMinutes(minutes)
+                    : policy.RenewalInterval < TimeSpan.FromMinutes(lifetime) ? policy.RenewalInterval : null
             };
         policy.Validate();
         return policy;

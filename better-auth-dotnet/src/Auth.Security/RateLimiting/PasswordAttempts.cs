@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Auth.Security;
 
-internal sealed class PasswordAttempts(ISecurityStore db, CurrentPolicy settings, TimeProvider clock,
+internal sealed class PasswordAttempts(ISecurityCounterStore db, ISecurityStore policyStore, CurrentPolicy settings, TimeProvider clock,
     ILogger<PasswordAttempts> logger)
 {
     private Guid? generation;
@@ -16,7 +16,7 @@ internal sealed class PasswordAttempts(ISecurityStore db, CurrentPolicy settings
             policy.FailureWindow, policy.LockDuration, cancellation);
         generation = lease.Generation;
         if (lease.RetryAfter == 0) return null;
-        logger.LogWarning("Password check throttled for scope {Scope}", db.Current?.Slug ?? "platform");
+        logger.LogWarning("Password check throttled for scope {Scope}", policyStore.Current?.Slug ?? "platform");
         return SecurityDenial.Limited(lease.RetryAfter);
     }
 

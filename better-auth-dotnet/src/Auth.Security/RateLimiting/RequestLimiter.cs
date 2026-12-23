@@ -2,7 +2,7 @@ using Auth.Core.Security;
 
 namespace Auth.Security;
 
-internal sealed class RequestLimiter(ISecurityStore db, CurrentPolicy settings, TimeProvider clock)
+internal sealed class RequestLimiter(ISecurityCounterStore db, CurrentPolicy settings, TimeProvider clock)
 {
     internal async Task<SecurityDenial?> CheckAsync(SecurityRequest request, CancellationToken cancellation)
     {

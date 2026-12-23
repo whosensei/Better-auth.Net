@@ -27,6 +27,8 @@ internal static class PolicyValidation
                sessions.MaximumLifetimeMinutes is >= 1 and <= 525600 &&
                sessions.MaximumLifetimeMinutes >= sessions.LifetimeMinutes &&
                sessions.AccessTokenMinutes is >= 1 and <= 1440 &&
-               sessions.AccessTokenMinutes <= sessions.LifetimeMinutes;
+               sessions.AccessTokenMinutes <= sessions.LifetimeMinutes &&
+               (sessions.RenewalIntervalMinutes == null ||
+                sessions.RenewalIntervalMinutes > 0 && sessions.RenewalIntervalMinutes < sessions.LifetimeMinutes);
     }
 }

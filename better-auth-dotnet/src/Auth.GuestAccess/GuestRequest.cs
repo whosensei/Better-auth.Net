@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace Auth.GuestAccess;
 
-internal sealed class GuestRequest(IGuestSessionStore store, ISecurityStore counters, TimeProvider clock,
+internal sealed class GuestRequest(IGuestSessionStore store, ISecurityCounterStore counters, TimeProvider clock,
     IOptions<GuestAccessOptions> settings, ILogger<GuestRequest> logger)
 {
     private const string Cookie = "__Host-better-auth.guest";
@@ -31,11 +31,19 @@ internal sealed class GuestRequest(IGuestSessionStore store, ISecurityStore coun
     {
         var key = OpaqueToken.Hash($"guest:{operation}:{http.Connection.RemoteIpAddress}");
         var now = clock.GetUtcNow();
-        var lease = await counters.ReserveAsync(key, limit, now, TimeSpan.FromMinutes(minutes),
-            TimeSpan.Zero, http.RequestAborted);
+        CounterLease lease;
+        try
+        {
+            lease = await counters.ReserveAsync(key, limit, now, TimeSpan.FromMinutes(minutes),
+                TimeSpan.Zero, http.RequestAborted);
+        }
+        catch (CounterUnavailableException)
+        {
+            return StatusCodes.Status503ServiceUnavailable;
+        }
         if (lease.RetryAfter > 0)
             http.Response.Headers.RetryAfter = lease.RetryAfter.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        return lease.RetryAfter;
+        return lease.RetryAfter > 0 ? StatusCodes.Status429TooManyRequests : 0;
     }
 
     internal async Task<IResult> StartAsync(HttpContext http)
@@ -43,7 +51,8 @@ internal sealed class GuestRequest(IGuestSessionStore store, ISecurityStore coun
         if (!Trusted(http, true)) return Results.StatusCode(403);
         var ct = http.RequestAborted;
         if (await store.BindAsync(http.Request.Host.Host, ct) is not Guid tenant) return Results.NotFound();
-        if (await ReserveAsync(http, "start", options.StartLimit, 10) > 0) return Results.StatusCode(429);
+        var denial = await ReserveAsync(http, "start", options.StartLimit, 10);
+        if (denial != 0) return Results.StatusCode(denial);
         await counters.PurgeCountersAsync(clock.GetUtcNow(), ct);
         if (Fingerprint(http.Request) is { } previous) await store.RevokeAsync(previous, ct);
         var token = OpaqueToken.Generate();
@@ -61,7 +70,8 @@ internal sealed class GuestRequest(IGuestSessionStore store, ISecurityStore coun
         if (!Trusted(http, true)) return Results.StatusCode(403);
         if (await store.BindAsync(http.Request.Host.Host, http.RequestAborted) is not Guid tenant)
             return Results.NotFound();
-        if (await ReserveAsync(http, "end", options.StartLimit, 10) > 0) return Results.StatusCode(429);
+        var denial = await ReserveAsync(http, "end", options.StartLimit, 10);
+        if (denial != 0) return Results.StatusCode(denial);
         if (Fingerprint(http.Request) is { } hash) await store.RevokeAsync(hash, http.RequestAborted);
         http.Response.Cookies.Delete(Cookie, new CookieOptions { Path = "/", Secure = true, HttpOnly = true });
         logger.LogInformation("Guest session ended for tenant {TenantId}", tenant);

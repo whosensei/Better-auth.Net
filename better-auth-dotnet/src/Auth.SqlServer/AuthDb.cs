@@ -1,3 +1,4 @@
+using Auth.Core.Caching;
 using Microsoft.EntityFrameworkCore;
 using System.Runtime.CompilerServices;
 
@@ -7,7 +8,7 @@ using System.Runtime.CompilerServices;
 namespace Auth.SqlServer;
 
 /// <summary>SQL Server authentication schema with one tenant per request scope.</summary>
-public sealed partial class AuthDb(DbContextOptions<AuthDb> options) : DbContext(options)
+public sealed partial class AuthDb(DbContextOptions<AuthDb> options, IAuthReadCache? cache = null) : DbContext(options)
 {
     internal bool? UsernameRememberMe { get; set; }
     internal string? UsernameCallback { get; set; }
@@ -38,6 +39,8 @@ public sealed partial class AuthDb(DbContextOptions<AuthDb> options) : DbContext
     {
         if (Current != null)
             return string.Equals(Current.Slug, slug, StringComparison.OrdinalIgnoreCase);
+        if (cache?.CacheTenants == true && Database.CurrentTransaction == null)
+            return await BindCachedAsync(slug, cache, cancellation);
         Current = await Tenants.AsNoTracking().SingleOrDefaultAsync(
             t => t.Slug == slug && t.Active, cancellation);
         await LoadProvidersAsync(cancellation);

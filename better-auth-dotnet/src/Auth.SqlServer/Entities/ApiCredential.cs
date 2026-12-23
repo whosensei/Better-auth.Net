@@ -21,5 +21,5 @@ internal sealed class ApiCredential : ITenantRow
     public int? Remaining { get; set; }
     public DateTimeOffset WindowStart { get; set; }
     public int Requests { get; set; }
-    public byte[] Version { get; private set; } = [];
+    public byte[] Version { get; init; } = [];
 }

@@ -10,7 +10,7 @@ public static class SecurityExtensions
     /// <summary>HTTP client for the optional Pwned Passwords prefix lookup.</summary>
     public const string PasswordClient = "Auth.Security.PwnedPasswords";
 
-    /// <summary>Register SQL-backed throttling, password lockouts and new-password screening.</summary>
+    /// <summary>Register throttling, password lockouts and new-password screening.</summary>
     public static IServiceCollection AddAuthSecurity(this IServiceCollection services,
         Action<SecurityOptions>? configure = null)
     {

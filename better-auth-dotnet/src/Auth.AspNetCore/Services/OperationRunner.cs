@@ -17,8 +17,20 @@ internal sealed class OperationRunner(IServiceScopeFactory scopes, AuthContext c
         cancellation.ThrowIfCancellationRequested();
         // Each call gets fresh tenant binding, policy, session verification and EF tracking.
         await using var scope = scopes.CreateAsyncScope();
-        var services = scope.ServiceProvider;
-        var client = caller.Open();
+        return await ExecuteAsync(scope.ServiceProvider, caller.Open(), operation, execute, cancellation);
+    }
+
+    internal static Task<AuthResult<CurrentSession>> ReadSnapshotAsync(IServiceProvider services,
+        OperationContext client) =>
+        ExecuteAsync<GetSessionHandler, CurrentSession>(services, client,
+            new(Audience.Tenant, "/get-session", Write: false),
+            (handler, context, _) => handler.HandleAsync(context), client.Cancellation);
+
+    private static async Task<AuthResult<T>> ExecuteAsync<THandler, T>(IServiceProvider services,
+        OperationContext client, AuthOperation operation,
+        Func<THandler, OperationContext, CancellationToken, Task<AuthResult<T>>> execute, CancellationToken cancellation)
+        where THandler : class
+    {
         var aborted = client.Cancellation;
         using var linked = aborted.CanBeCanceled && cancellation.CanBeCanceled && aborted != cancellation
             ? CancellationTokenSource.CreateLinkedTokenSource(cancellation, aborted) : null;
@@ -34,12 +46,17 @@ internal sealed class OperationRunner(IServiceScopeFactory scopes, AuthContext c
             return rejection.As<T>();
         }
         client.Audit = services.GetRequiredService<AuditSubject>();
+        if (client.ValidatedSession is { } authenticated)
+        {
+            client.Audit.UserId = authenticated.UserId;
+            client.Audit.ResourceId = authenticated.Id;
+        }
         var audit = services.GetRequiredService<AuditWriter>();
         AuthResult<T>? result = null;
         try
         {
             if (rejection != null) return result = rejection.As<T>();
-            if (operation.Audience == Audience.Tenant && operation.Route != "/scim/v2" &&
+            if (client.ValidatedSession == null && operation.Audience == Audience.Tenant && operation.Route != "/scim/v2" &&
                 services.GetService<SessionBearer>() != null &&
                 await services.GetRequiredService<SessionReader>().NormalizeAsync(client) is { } conflict)
                 return result = conflict.As<T>();
@@ -50,8 +67,18 @@ internal sealed class OperationRunner(IServiceScopeFactory scopes, AuthContext c
             var handler = services.GetRequiredService<THandler>();
             result = await execute(handler, client, ct);
             // Handlers own their transactions. Publish session and device changes only after commit.
-            if (result.IsSuccess) client.Publish();
+            if (result.IsSuccess)
+            {
+                if (operation.Audience == Audience.Tenant && operation.Route != "/get-session" &&
+                    client.ValidatedSession != null)
+                    await services.GetRequiredService<SessionSlider>().TryRenewAsync(client);
+                client.Publish();
+            }
             return result;
+        }
+        catch (Auth.Core.Security.CounterUnavailableException)
+        {
+            return result = new(503, default, "SECURITY_COUNTER_UNAVAILABLE");
         }
         catch (ProvisioningUnavailableException)
         {

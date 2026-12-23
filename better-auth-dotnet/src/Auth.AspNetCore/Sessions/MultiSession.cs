@@ -63,6 +63,13 @@ internal sealed class MultiSession(AuthDb db, SessionReader reader, IDataProtect
             .OrderBy(h => h.Slot).ToList();
     }
 
+    // Renewal must never allocate a slot or evict a different account.
+    internal void RenewSlot(OperationContext client, Session session, string token, DateTimeOffset? expires)
+    {
+        if (client.HasAuthorization || !Read(client).TryGetValue(session.TokenHash, out var held)) return;
+        client.Store(Name(client, held.Slot), Protector(client, held.Slot).Protect(token), expires);
+    }
+
     internal async Task RememberAsync(OperationContext client, Session session, string token, DateTimeOffset? expires)
     {
         if (client.HasAuthorization) return;

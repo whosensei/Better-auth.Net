@@ -89,4 +89,20 @@ public partial class SessionTests
         var refresh = new { refreshToken = pair.GetProperty("refreshToken").GetString() };
         (await api.PostAsJsonAsync("application-tokens/refresh", refresh, Cancellation)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
+
+    [Fact]
+    public async Task RenewedCookieDoesNotReviveAnExpiredRefreshCredential()
+    {
+        using var browser = fixture.Client("short");
+        await SignIn(browser, true);
+        using var issue = await browser.PostAsync("application-tokens/exchange", null, Cancellation);
+        var pair = await issue.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
+        fixture.Advance(TimeSpan.FromMinutes(5));
+        (await browser.PostAsync("refresh-session", null, Cancellation)).EnsureSuccessStatusCode();
+        fixture.Advance(TimeSpan.FromMinutes(5));
+        (await Status(browser)).ShouldBe(HttpStatusCode.OK);
+        var proof = new { refreshToken = pair.GetProperty("refreshToken").GetString() };
+        (await browser.PostAsJsonAsync("application-tokens/refresh", proof, Cancellation))
+            .StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
 }

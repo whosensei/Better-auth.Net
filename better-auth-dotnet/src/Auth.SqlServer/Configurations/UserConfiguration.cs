@@ -7,6 +7,8 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
 {
     public void Configure(EntityTypeBuilder<User> builder)
     {
+        // A read-cache stamp only. Keep the existing write concurrency checks.
+        builder.Property(u => u.ProfileVersion).HasColumnType("rowversion").ValueGeneratedOnAddOrUpdate();
         builder.Property(u => u.CredentialVersion).IsConcurrencyToken();
         builder.HasKey(u => new { u.TenantId, u.Id });
         builder.HasOne<Tenant>().WithMany().HasForeignKey(u => u.TenantId).OnDelete(DeleteBehavior.Restrict);

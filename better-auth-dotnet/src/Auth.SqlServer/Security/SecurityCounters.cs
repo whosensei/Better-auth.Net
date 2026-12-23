@@ -14,7 +14,7 @@ public sealed partial class AuthDb : ISecurityStore
     // Only platform routes have no bound tenant. Keep this namespace disjoint from tenant IDs.
     private string SecurityScope => Current?.Id.ToString("N") ?? "platform";
 
-    async Task<CounterLease> ISecurityStore.ReserveAsync(string bucket, int limit, DateTimeOffset now,
+    async Task<CounterLease> ISecurityCounterStore.ReserveAsync(string bucket, int limit, DateTimeOffset now,
         TimeSpan window, TimeSpan block, CancellationToken cancellation)
     {
         var scope = SecurityScope;
@@ -55,11 +55,11 @@ public sealed partial class AuthDb : ISecurityStore
         return result.Single();
     }
 
-    Task ISecurityStore.ClearCounterAsync(string bucket, Guid? generation, CancellationToken cancellation) =>
+    Task ISecurityCounterStore.ClearCounterAsync(string bucket, Guid? generation, CancellationToken cancellation) =>
         Set<SecurityCounter>().Where(row => row.Scope == SecurityScope && row.Bucket == bucket &&
             (generation == null || row.Generation == generation)).ExecuteDeleteAsync(cancellation);
 
-    Task ISecurityStore.PurgeCountersAsync(DateTimeOffset now, CancellationToken cancellation) =>
+    Task ISecurityCounterStore.PurgeCountersAsync(DateTimeOffset now, CancellationToken cancellation) =>
         Database.ExecuteSqlInterpolatedAsync($"""
             DELETE TOP (64) FROM auth.SecurityCounters
             WHERE Scope = {SecurityScope} AND ExpiresAt <= {now}

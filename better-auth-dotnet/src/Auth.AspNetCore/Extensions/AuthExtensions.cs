@@ -21,19 +21,24 @@ public static partial class Endpoints
         services.AddAuthOperations();
         services.AddOptions<ExternalUserOptions>();
         services.AddOptions<CredentialOptions>();
-        services.AddOptions<TenantSessionOptions>();
+        services.AddOptions<TenantSessionOptions>().Validate(o =>
+            o.LastSeenInterval >= TimeSpan.FromMinutes(1) && o.LastSeenInterval <= TimeSpan.FromDays(1),
+            "LastSeenInterval must be between one minute and one day.");
         services.AddScoped<TenantSessionPolicy>();
         services.AddScoped<InvitationRegistry>();
         services.AddScoped<InvitationDelivery>();
         services.AddScoped<SessionIssuer>();
         services.AddScoped<TokenIssuer>();
         services.AddScoped<SessionReader>();
+        services.AddScoped<SessionSlider>();
         services.AddScoped<CredentialChanges>();
         services.AddScoped<AccountConfirmation>();
         services.AddScoped<TenantCredentialPolicy>();
         services.AddScoped<CredentialService>();
         services.AddScoped<AuthProtection>();
         services.AddScoped<Auth.Core.Security.ISecurityStore>(sp => sp.GetRequiredService<AuthDb>());
+        services.TryAddScoped<Auth.Core.Security.ISecurityCounterStore>(sp =>
+            sp.GetRequiredService<Auth.Core.Security.ISecurityStore>());
         services.AddScoped<IGuestSessionStore, GuestSessionStore>();
         services.AddSingleton(new Domain(domain));
         services.TryAddSingleton(TimeProvider.System);

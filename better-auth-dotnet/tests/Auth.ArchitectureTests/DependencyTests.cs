@@ -47,6 +47,10 @@ public class DependencyTests
         AssertIndependent(typeof(Auth.GuestAccess.GuestAccessExtensions));
 
     [Fact]
+    public void RedisIsOptionalAndIndependentOfSql() =>
+        AssertIndependent(typeof(Auth.Redis.RedisExtensions));
+
+    [Fact]
     public void JwtPluginAndHostDoNotReferenceEachOther() => AssertIndependent(typeof(JwtExtensions));
 
     [Fact]

@@ -271,4 +271,29 @@ public sealed class UsernameTests : IClassFixture<AuthFixture>, IDisposable
         await Error(await Register(browser, "Abcde"), 400, "USERNAME_TOO_LONG");
         await Error(await browser.PostAsJsonAsync("is-username-available", new { username = "a" }, Ct), 422, "USERNAME_TOO_SHORT");
     }
+
+    [Fact]
+    public async Task SlidingPreservesBrowserOnlyCookiesAndDoesNotOverrideLogout()
+    {
+        await using var host = factory.WithWebHostBuilder(b => b.ConfigureServices(services =>
+            services.Configure<TenantSessionOptions>(o => o.ForTenant = (_, _) =>
+                new() { SlidingExpiration = true, RenewalInterval = TimeSpan.FromMinutes(1) })));
+        using var client = host.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://one.example.test/api/auth/"), HandleCookies = false
+        });
+        (await Register(client, "SlidingUser")).EnsureSuccessStatusCode();
+        using var login = await client.PostAsJsonAsync("sign-in/username",
+            new { username = "SlidingUser", password = Password, rememberMe = false }, Ct);
+        Attach(client, login);
+        fixture.Advance(TimeSpan.FromMinutes(2));
+        var renewed = await client.GetAsync("get-session", Ct);
+        renewed.Headers.GetValues("Set-Cookie").Single().Contains("expires=", StringComparison.OrdinalIgnoreCase).ShouldBeFalse();
+        (await Body(renewed)).GetProperty("session").GetProperty("expiresAt").GetDateTimeOffset()
+            .ShouldBe(fixture.Now.AddDays(7));
+        fixture.Advance(TimeSpan.FromMinutes(2));
+        var logout = await client.PostAsync("sign-out", null, Ct);
+        logout.Headers.GetValues("Set-Cookie").Single().Contains("1970").ShouldBeTrue();
+        (await client.GetAsync("/account", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
 }

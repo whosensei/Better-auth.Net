@@ -8,6 +8,7 @@ internal sealed class Session : ITenantRow
     public DateTimeOffset? CreatedAt { get; init; }
     public DateTimeOffset? LastSeenAt { get; set; }
     public string? UserAgent { get; init; }
+    public DateTimeOffset? RefreshExpiresAt { get; init; }
     public string? RefreshTokenHash { get; init; }
     public Guid TenantId { get; init; }
     public string? Directory { get; init; }
@@ -18,6 +19,6 @@ internal sealed class Session : ITenantRow
     public Guid CredentialVersion { get; init; }
     public Guid UserId { get; init; }
     public required string TokenHash { get; init; }
-    public DateTimeOffset ExpiresAt { get; init; }
+    public DateTimeOffset ExpiresAt { get; set; }
     public User User { get; init; } = null!;
 }

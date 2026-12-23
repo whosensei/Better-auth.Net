@@ -873,6 +873,9 @@ namespace Auth.SqlServer.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(64)");
 
+                    b.Property<DateTimeOffset?>("RefreshExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("RefreshTokenHash")
                         .HasMaxLength(64)
                         .IsUnicode(false)
@@ -1086,6 +1089,9 @@ namespace Auth.SqlServer.Migrations
                     b.Property<int?>("PasswordLifetimeSeconds")
                         .HasColumnType("int");
 
+                    b.Property<int?>("RenewalIntervalMinutes")
+                        .HasColumnType("int");
+
                     b.Property<int?>("RequestLimit")
                         .HasColumnType("int");
 
@@ -1100,6 +1106,9 @@ namespace Auth.SqlServer.Migrations
 
                     b.Property<int?>("SessionLifetimeMinutes")
                         .HasColumnType("int");
+
+                    b.Property<bool?>("SlidingExpiration")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Slug")
                         .IsRequired()
@@ -1283,6 +1292,11 @@ namespace Auth.SqlServer.Migrations
                     b.Property<string>("PhoneNumber")
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)");
+
+                    b.Property<byte[]>("ProfileVersion")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<DateTimeOffset?>("SuspendedUntil")
                         .HasColumnType("datetimeoffset");

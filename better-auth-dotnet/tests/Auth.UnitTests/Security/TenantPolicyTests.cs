@@ -31,6 +31,9 @@ public class TenantPolicyTests
         static bool Valid(SessionLimits limits) => PolicyValidation.Accepts(new(Sessions: limits), false, false, false);
         Valid(new()).ShouldBeTrue();
         Valid(new(20, 60, 5)).ShouldBeTrue();
+        Valid(new(20, 60, 5, true, 4)).ShouldBeTrue();
+        Valid(new(20, 60, 5, true, 20)).ShouldBeFalse();
+        Valid(new(20, 60, 5, false, 0)).ShouldBeFalse();
         Valid(new(20)).ShouldBeFalse();
         Valid(new(20, 10, 5)).ShouldBeFalse();
         Valid(new(20, 60, 25)).ShouldBeFalse();

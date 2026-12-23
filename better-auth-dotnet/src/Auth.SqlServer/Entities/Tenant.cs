@@ -20,6 +20,8 @@ internal sealed class Tenant
     public bool? CheckPwnedPasswords { get; set; }
     public int? SessionLifetimeMinutes { get; set; }
     public int? MaximumSessionMinutes { get; set; }
+    public bool? SlidingExpiration { get; set; }
+    public int? RenewalIntervalMinutes { get; set; }
     public int? AccessTokenMinutes { get; set; }
     public int? TrustedDeviceMinutes { get; set; }
     public bool? AllowRecoveryCodes { get; set; }
@@ -27,6 +29,7 @@ internal sealed class Tenant
     public int FailureLimit { get; set; } = 5;
     public int FailureWindowMinutes { get; set; } = 10;
     public int LockDurationMinutes { get; set; } = 15;
+    [System.Text.Json.Serialization.JsonInclude]
     public byte[] Version { get; private set; } = [];
     public bool AllowPassword { get; set; }
 }
